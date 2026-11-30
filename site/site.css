@@ -114,6 +114,8 @@ h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
   letter-spacing: -0.045em;
 }
 .hero h1 { max-width: 12ch; }
+.hero-footnote { margin-inline-start: 0.16em; font-size: 0.32em; line-height: 0; letter-spacing: normal; }
+.hero-footnote a { text-decoration: none; }
 .lead {
   max-width: 36em;
   margin-top: 1.25rem;
@@ -355,7 +357,8 @@ h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
 .guide-content figcaption { margin: 0.5rem 0 0; color: var(--muted); font-size: 0.92rem; }
 
 .footer { border-top: 1px solid var(--line); border-bottom: 0; }
-.footer-inner { min-height: 5rem; padding-block: 1rem; color: var(--muted); font-size: 0.92rem; }
+.footer-inner { min-height: 5rem; padding-block: 1rem; align-items: baseline; color: var(--muted); font-size: 0.92rem; }
+.footer-notices p + p { margin-top: 0.35rem; }
 .footer-inner a { flex-shrink: 0; }
 
 @media (max-width: 55rem) {
