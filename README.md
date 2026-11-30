@@ -4,6 +4,8 @@ A **native macOS printer and scanner driver** for the **Canon PIXMA MG6100 serie
 Print through the macOS print dialog and scan through Image Capture or Preview. 
 The installer bundles the Gutenprint and SANE PIXMA engines and a local AirScan service. 
 
+[Driver website and installation guide](https://clementmouchet.github.io/canon-pixma-mg6100-series-oss/)
+
 ## Compatible printers
 
 MG6100, MG6110, MG6120, PIXUS MG6130, MG6140, MG6150, MG6170, MG6180.

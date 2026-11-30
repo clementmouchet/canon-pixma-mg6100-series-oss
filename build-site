@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+cd -- "$(dirname -- "$0")"
+output=.build/site
+mkdir -p "$output/assets" "$output/images"
+cp site/index.html site/guide.html site/site.css site/feature-tabs.js "$output/"
+cp docs/screenshots/*.png "$output/images/"
+cp assets/canon-mg6150.png "$output/assets/printer.png"
+printf 'Built %s/%s\n' "$PWD" "$output"

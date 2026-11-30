@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Open-source printing and scanning for the Canon PIXMA MG6100 series on Apple silicon and Intel Macs running macOS 15 or later.">
+  <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#191c23" media="(prefers-color-scheme: dark)">
+  <title>Canon PIXMA MG6100 Series OSS for macOS</title>
+  <link rel="icon" href="assets/printer.png" type="image/png">
+  <link rel="stylesheet" href="site.css">
+  <script src="feature-tabs.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="shell nav-inner">
+      <a class="brand" href="./" aria-current="page">
+        <img src="assets/printer.png" width="38" height="38" alt="">
+        <span>PIXMA MG6100 OSS</span>
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#projects">Open source</a>
+        <a href="guide.html">Install guide</a>
+        <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="hero shell" aria-labelledby="title">
+      <div class="hero-copy">
+        <h1 id="title">Canon PIXMA MG6100 Series OSS</h1>
+        <p class="lead">Print and scan over Wi-Fi or USB with the Mac apps you already use. An open-source driver for the Canon PIXMA MG6100 series.</p>
+        <div class="actions">
+          <a class="button primary" href="guide.html#download">Get the installer</a>
+          <a class="button secondary" href="guide.html#remove-legacy-drivers">Remove old drivers</a>
+        </div>
+        <p class="compatibility">macOS 15 Sequoia or later <span aria-hidden="true">·</span> Apple silicon and Intel</p>
+      </div>
+
+      <div class="showcase">
+        <div class="showcase-tabs" data-tabs aria-label="Driver previews" hidden>
+          <button type="button" id="tab-device" aria-controls="preview-device">Printer</button>
+          <button type="button" id="tab-print" aria-controls="preview-print">Print</button>
+          <button type="button" id="tab-scan" aria-controls="preview-scan">Scan</button>
+          <button type="button" id="tab-ink" aria-controls="preview-ink">Ink</button>
+        </div>
+        <div class="showcase-panel" id="preview-device">
+          <div class="showcase-media product-art">
+            <img src="assets/printer.png" width="1254" height="1254" alt="Illustration of a black Canon PIXMA MG6150 with a colour print in the output tray." fetchpriority="high">
+          </div>
+          <p class="showcase-caption">The driver uses the MG6150 artwork for the printer icon and scanner thumbnail.</p>
+        </div>
+        <div class="showcase-panel" id="preview-print" hidden>
+          <a class="showcase-media screenshot" href="images/print-center-queues.png">
+            <img src="images/print-center-queues.png" width="2024" height="1124" alt="Print Center listing the Canon MG6100 USB queue and Canon MG6150 Wi-Fi queue." loading="lazy">
+          </a>
+          <p class="showcase-caption">Print Center shows which queue uses Wi-Fi or USB.</p>
+        </div>
+        <div class="showcase-panel" id="preview-scan" hidden>
+          <a class="showcase-media screenshot" href="images/image-capture-scan.png">
+            <img src="images/image-capture-scan.png" width="2330" height="1706" alt="Image Capture showing a flatbed preview and the scanner’s resolution menu." loading="lazy">
+          </a>
+          <p class="showcase-caption">Image Capture gives you control over resolution, scan area, and file format.</p>
+        </div>
+        <div class="showcase-panel" id="preview-ink" hidden>
+          <a class="showcase-media screenshot" href="images/supply-levels.png">
+            <img src="images/supply-levels.png" width="2032" height="1212" alt="Print Center’s Supply Levels tab showing estimates for each of the six ink tanks." loading="lazy">
+          </a>
+          <p class="showcase-caption">Check the printer’s estimated ink levels in Print Center.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="feature-section" id="features" aria-labelledby="feature-title">
+      <div class="shell">
+        <h2 class="section-title" id="feature-title">Print, scan, and check ink</h2>
+        <div class="feature-grid">
+          <article class="feature">
+            <a class="screenshot" href="images/print-center-queues.png">
+              <img src="images/print-center-queues.png" width="2024" height="1124" alt="Wi-Fi and USB Canon queues in Print Center." loading="lazy">
+            </a>
+            <div class="feature-copy">
+              <h3>Print from Mac apps</h3>
+              <p>Use the standard Print dialog. Select the driver’s <strong>Color</strong> or <strong>Grayscale</strong> preset when the app shows printer presets.</p>
+            </div>
+          </article>
+          <article class="feature">
+            <a class="screenshot" href="images/image-capture-scan.png">
+              <img src="images/image-capture-scan.png" width="2330" height="1706" alt="Canon flatbed preview and resolution controls in Image Capture." loading="lazy">
+            </a>
+            <div class="feature-copy">
+              <h3>Scan with Image Capture</h3>
+              <p>Open the scanner from Printers &amp; Scanners, or scan in Image Capture or Preview. Setup pairs printing and scanning when it discovers both.</p>
+            </div>
+          </article>
+          <article class="feature">
+            <a class="screenshot" href="images/supply-levels.png">
+              <img src="images/supply-levels.png" width="2032" height="1212" alt="Six colour-coded levels, including Photo Black and Pigment Black." loading="lazy">
+            </a>
+            <div class="feature-copy">
+              <h3>See all six ink levels</h3>
+              <p>In Print Center, open <strong>Printer Info</strong>, then <strong>Supply Levels</strong>. Estimates come from the printer over Wi-Fi or USB.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="compatibility-panel" aria-labelledby="models-title">
+          <div>
+            <h3 id="models-title">Compatible models</h3>
+            <p>MG6100, MG6110, MG6120, PIXUS MG6130, MG6140, MG6150, MG6170 and MG6180.</p>
+          </div>
+          <a class="button secondary" href="guide.html#connect">Set up Wi-Fi or USB</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell projects" id="projects" aria-labelledby="projects-title">
+      <div class="projects-copy">
+        <h2 class="section-title" id="projects-title">Open-source projects inside the driver</h2>
+        <p>Gutenprint and SANE talk to the printer and flatbed. The installer adds the macOS printer profile, local AirScan service, discovery, and ink reporting.</p>
+        <p>The integration code is MIT-licensed. Each bundled component is distributed under its own licence. The <strong>Kind</strong> field in macOS identifies the components and versions.</p>
+        <a class="screenshot details-shot" href="images/printer-info.png">
+          <img src="images/printer-info.png" width="2032" height="1204" alt="Printer Info showing the Canon driver model and the versions of its six bundled projects." loading="lazy">
+        </a>
+        <p><a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/THIRD-PARTY-NOTICES.md">Third-party licences and source notices</a></p>
+      </div>
+      <dl class="project-list">
+        <div>
+          <dt><a href="https://sourceforge.net/projects/gimp-print/files/gutenprint-5.3/5.3.5/">Gutenprint</a><span>5.3.5</span></dt>
+          <dd>Renders print jobs in the Canon raster format.</dd>
+        </div>
+        <div>
+          <dt><a href="https://gitlab.com/sane-project/backends/-/tree/1.4.0">SANE Backends</a><span>1.4.0</span></dt>
+          <dd>Drives the PIXMA scanner over USB and Canon’s BJNP network protocol.</dd>
+        </div>
+        <div>
+          <dt><a href="https://github.com/SimulPiscator/AirSane/tree/v0.4.16">AirSane</a><span>0.4.16</span></dt>
+          <dd>Makes the SANE scanner available to macOS as a local AirScan device.</dd>
+        </div>
+        <div>
+          <dt><a href="https://github.com/libusb/libusb/tree/v1.0.30">libusb</a><span>1.0.30</span></dt>
+          <dd>Provides USB access for the scanner.</dd>
+        </div>
+        <div>
+          <dt><a href="https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.1">libjpeg-turbo</a><span>3.2.1</span></dt>
+          <dd>Encodes JPEG scan images.</dd>
+        </div>
+        <div>
+          <dt><a href="https://github.com/pnggroup/libpng/tree/v1.6.59">libpng</a><span>1.6.59</span></dt>
+          <dd>Encodes PNG scan images.</dd>
+        </div>
+      </dl>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="shell footer-inner">
+      <p>An independent community driver by Clément Mouchet, unaffiliated with Canon.</p>
+      <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/LICENSE">MIT licence</a>
+    </div>
+  </footer>
+</body>
+</html>
