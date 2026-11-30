@@ -225,32 +225,12 @@ h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
 }
 .drawing-toggle:hover { color: var(--accent); background: var(--surface); }
 
-@media (prefers-reduced-motion: no-preference) {
-  .printer-drawing[data-animate] { --drawing-cycle: 11s; }
-  .printer-drawing[data-animate] svg { animation: drawing-reset var(--drawing-cycle) linear infinite; }
-  .printer-drawing[data-animate] path {
-    stroke-dasharray: 1 1;
-    animation: var(--trace) var(--drawing-cycle) linear infinite;
-  }
-  .ink-outline { --trace: trace-outline; }
-  .ink-detail { --trace: trace-detail; }
-  .ink-paper, .ink-accent { --trace: trace-accent; }
-  [data-age-digits] path:first-child { --trace: trace-first-digit; }
-  [data-age-digits] path { --trace: trace-digits; }
-  .ink-years { --trace: trace-years; }
-
-  @keyframes trace-outline { 0% { stroke-dashoffset: 1; } 29%, 100% { stroke-dashoffset: 0; } }
-  @keyframes trace-detail { 0%, 16% { stroke-dashoffset: 1; } 36%, 100% { stroke-dashoffset: 0; } }
-  @keyframes trace-accent { 0%, 25% { stroke-dashoffset: 1; } 40%, 100% { stroke-dashoffset: 0; } }
-  @keyframes trace-first-digit { 0%, 43% { stroke-dashoffset: 1; } 50%, 100% { stroke-dashoffset: 0; } }
-  @keyframes trace-digits { 0%, 50% { stroke-dashoffset: 1; } 57%, 100% { stroke-dashoffset: 0; } }
-  @keyframes trace-years { 0%, 57% { stroke-dashoffset: 1; } 69%, 100% { stroke-dashoffset: 0; } }
-  @keyframes drawing-reset { 0%, 92% { opacity: 1; } 100% { opacity: 0; } }
+.printer-drawing[data-animate] path {
+  opacity: 0;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .drawing-toggle { display: none; }
-}
 .showcase-caption { min-height: 3.9rem; padding: 0.75rem 0.25rem 0; color: var(--muted); font-size: 0.92rem; }
 .screenshot { display: block; cursor: zoom-in; }
 
