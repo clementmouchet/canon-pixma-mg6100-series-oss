@@ -1,0 +1,147 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+
+stage_output=
+if [[ $# -gt 0 ]]; then
+    if [[ $# -ne 2 || $1 != --stage || $2 != /* ]]; then
+        echo 'Usage: build-print-driver [--stage ABSOLUTE_OUTPUT_DIRECTORY]' >&2
+        exit 2
+    fi
+    stage_output=$2
+fi
+
+cd "$(dirname "$0")"
+source ./build-macos-env
+project_dir=$PWD
+work_dir=$project_dir/.build
+version=5.3.5
+release=5.3
+prefix=/Library/Printers/CanonMG6100Series
+model=bjc-MG6100-series
+brand='Canon PIXMA MG6100 Series OSS'
+kind="$brand (Gutenprint $version, SANE 1.4.0, AirSane 0.4.16, libusb 1.0.30, libjpeg-turbo 3.2.1, libpng 1.6.59)"
+source_dir=$work_dir/gutenprint-$version
+build_dir=$work_dir/gutenprint-build-$architecture-${prefix##*/}
+install_dir=$work_dir/gutenprint-install-$architecture-${prefix##*/}
+archive=$work_dir/downloads/gutenprint-$version.tar.xz
+checksum=f5a9f47de28530b1ae2069cfbc647a9a641baeeabe809bb0ef2b3ec5b9668d70
+
+# CUPS publishes the PPD nickname as a 127-byte make-and-model attribute.
+if [[ ${#kind} -gt 127 ]]; then
+    echo 'The printer Kind label exceeds the CUPS make-and-model limit.' >&2
+    exit 1
+fi
+
+mkdir -p "$work_dir/downloads" "$build_dir"
+stage=$(mktemp -d "$work_dir/package.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+
+if [[ ! -f $archive ]]; then
+    curl --fail --location --silent --show-error --retry 2 --max-time 120 \
+        --proto '=https' --proto-redir '=https' --output "$stage/gutenprint.tar.xz" \
+        "https://downloads.sourceforge.net/gimp-print/gutenprint-$version.tar.xz"
+    printf '%s  %s\n' "$checksum" "$stage/gutenprint.tar.xz" | shasum -a 256 --check --status
+    mv "$stage/gutenprint.tar.xz" "$archive"
+fi
+if ! printf '%s  %s\n' "$checksum" "$archive" | shasum -a 256 --check --status; then
+    printf 'Gutenprint archive checksum mismatch in %s\n' "$archive" >&2
+    exit 1
+fi
+if [[ ! -f $source_dir/configure ]]; then
+    tar -xf "$archive" -C "$stage"
+    mv -n "$stage/gutenprint-$version" "$work_dir/" || [[ -f $source_dir/configure ]]
+    if [[ ! -f $source_dir/configure ]]; then
+        printf 'Gutenprint source tree is missing configure in %s\n' "$source_dir" >&2
+        exit 1
+    fi
+fi
+
+# Keep the verified source tree intact. The build directory's copy takes
+# precedence over the upstream file in this out-of-tree build.
+/usr/bin/patch -s -o "$stage/rastertogutenprint.c" \
+    "$source_dir/src/cups/rastertogutenprint.c" "$project_dir/printing/gutenprint-oss-branding.patch"
+printf 'Building Gutenprint %s for %s on macOS %s or later. Logs are in %s\n' \
+    "$version" "$architecture" "$MACOSX_DEPLOYMENT_TARGET" "$build_dir"
+jobs=$(sysctl -n hw.logicalcpu 2>/dev/null || printf '4\n')
+(
+    cd "$build_dir"
+    # CUPS comes from the SDK. The optional dye-sublimation backend and
+    # GIMP components are outside this package and may find host-only libraries.
+    CC="$compiler" CFLAGS="${CFLAGS:--g -O2} -arch $architecture" \
+        CPPFLAGS="${CPPFLAGS:-} -D_DARWIN_C_SOURCE" LDFLAGS="${LDFLAGS:-} -arch $architecture" \
+        PKG_CONFIG_PATH= PKG_CONFIG_LIBDIR="$stage" LIBUSB_CFLAGS= LIBUSB_LIBS= \
+        "$source_dir/configure" \
+        --prefix="$prefix" --with-cups=/usr --with-cups-config=/usr/bin/cups-config \
+        --with-modules=static --disable-shared --enable-static --without-gimp2 \
+        --without-doc --disable-nls --disable-cups-ppds >configure.log 2>&1
+    if ! cmp -s "$stage/rastertogutenprint.c" src/cups/rastertogutenprint.c; then
+        cp "$stage/rastertogutenprint.c" src/cups/rastertogutenprint.c
+    fi
+    make -j "$jobs" >make.log 2>&1
+    make install DESTDIR="$install_dir" >install.log 2>&1
+)
+
+driver_dir=$stage/root
+filter_dir=$driver_dir/bin
+mkdir -p "$filter_dir" "$driver_dir/share"
+cp -R "$install_dir$prefix/share/gutenprint" "$driver_dir/share/"
+install -m 644 "$source_dir/COPYING" "$driver_dir/share/Gutenprint-COPYING"
+
+filter=rastertogutenprint.$release
+install -m 755 "$install_dir/usr/libexec/cups/filter/$filter" "$filter_dir/$filter"
+[[ $(lipo -archs "$filter_dir/$filter") == "$architecture" ]]
+[[ $(vtool -show-build "$filter_dir/$filter" | awk '$1 == "minos" { print $2 }') == "$MACOSX_DEPLOYMENT_TARGET" ]]
+codesign --force --sign - "$filter_dir/$filter"
+
+STP_DATA_PATH="$driver_dir/share/gutenprint/$release/xml" LC_ALL=C \
+    "$install_dir/usr/sbin/cups-genppd.$release" -s -p "$stage" "$model"
+ppd=$driver_dir/Canon-MG6100-Series-OSS.ppd
+gzip -dc "$stage/stp-$model.$release.sim.ppd.gz" |
+    awk -v filter="$filter" -v installed_filter="$prefix/bin/$filter" \
+        -v brand="$brand" -v kind="$kind" -v version="$version" '
+        /^\*(CustomStp|ParamCustomStp|cupsLanguages:|1284DeviceID:)/ { next }
+        /^\*cupsFilter:/ && index($0, filter "\"") { sub(/[^ ]+"$/, installed_filter "\"") }
+        /^\*(ModelName|ShortNickName):/ { sub(/".*"$/, "\"" brand "\"") }
+        /^\*NickName:/ {
+            sub(/".*"$/, "\"" kind "\"")
+            print
+            print "*1284DeviceID: \"MFG:Canon;MDL:MG6100 series;\""
+            next
+        }
+        /^\*StpDriverName:/ {
+            print
+            print "*StpDriverVersion: \"" version "\""
+            next
+        }
+        { print }
+    ' > "$ppd"
+cat >> "$ppd" <<'EOF'
+
+*APPrinterPreset Color/Color: "*ColorModel RGB com.apple.print.preset.graphicsType General com.apple.print.preset.quality mid com.apple.print.preset.output-mode color"
+*APPrinterPreset Grayscale/Grayscale: "*ColorModel Gray com.apple.print.preset.graphicsType General com.apple.print.preset.quality mid com.apple.print.preset.output-mode monochrome"
+EOF
+# Staged filters receive their final owner and mode when Installer applies the package.
+cupstestppd -I filters "$ppd"
+
+printf '%s\n' 'Canon MG6100 series driver verification' > "$stage/smoke.txt"
+if ! ( /usr/sbin/cupsfilter -p "$ppd" -i text/plain -m application/vnd.cups-raster \
+           -o media=A4 -o ColorModel=Gray "$stage/smoke.txt" |
+       PPD="$ppd" STP_DATA_PATH="$driver_dir/share/gutenprint/$release/xml" \
+           "$filter_dir/$filter" 1 build 'Driver verification' 1 'media=A4 ColorModel=Gray' \
+   ) > "$stage/smoke.canon" 2> "$build_dir/smoke.log" || [[ ! -s $stage/smoke.canon ]]; then
+    printf 'Gutenprint could not render the generated PPD. See %s/smoke.log.\n' "$build_dir" >&2
+    exit 1
+fi
+
+if [[ -n $stage_output ]]; then
+    mkdir -p "$stage_output"
+    cp -R "$driver_dir/." "$stage_output/"
+    exit 0
+fi
+
+package=$work_dir/Canon-PIXMA-MG6100-Series-OSS-Printing-$architecture.pkg
+pkgbuild --root "$driver_dir" --install-location "$prefix" --ownership recommended \
+    --identifier io.github.clementmouchet.mg6100series-oss.driver.printing --version "$version" "$stage/printing.pkg"
+mv "$stage/printing.pkg" "$package"
+printf 'Built %s\n' "$package"

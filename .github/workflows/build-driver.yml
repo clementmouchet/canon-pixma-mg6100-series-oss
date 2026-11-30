@@ -1,0 +1,142 @@
+name: Build macOS driver
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: driver-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }} installer
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x86_64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    env:
+      DRIVER_ARCH: ${{ matrix.arch }}
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build native installer
+        run: |
+          test "$(uname -m)" = "$DRIVER_ARCH"
+          sw_vers
+          xcrun --sdk macosx --show-sdk-version
+          pkg-config --version
+          ./build-driver
+
+      - name: Verify installer and prepare artifacts
+        run: |
+          shopt -s nullglob
+          packages=(.build/*.pkg)
+          if (( ${#packages[@]} != 1 )); then
+            echo 'Expected one installer from the clean build.' >&2
+            exit 1
+          fi
+          package=${packages[0]}
+          test "$package" = ".build/Canon-PIXMA-MG6100-Series-OSS-$DRIVER_ARCH.pkg"
+          package_name=$(basename "$package" .pkg)
+          expanded="$RUNNER_TEMP/expanded-installer"
+          pkgutil --expand-full "$package" "$expanded"
+          distribution="$expanded/Distribution"
+          test "$(xmllint --xpath 'string(/installer-gui-script/options/@hostArchitectures)' "$distribution")" = "$DRIVER_ARCH"
+          test "$(xmllint --xpath 'string(/installer-gui-script/volume-check/allowed-os-versions/os-version/@min)' "$distribution")" = "$MACOSX_DEPLOYMENT_TARGET"
+          /usr/sbin/installer -pkg "$package" -target / -volinfo | grep -Fx /
+          readme=$(xmllint --xpath 'string(/installer-gui-script/readme/@file)' "$distribution")
+          test -n "$readme"
+          cmp "installer/resources/$readme" "$expanded/Resources/$readme"
+
+          component_for() {
+            local id=$1 component
+            for component in "$expanded"/*.pkg; do
+              if [[ $(xmllint --xpath 'string(/pkg-info/@identifier)' "$component/PackageInfo") == "$id" ]]; then
+                printf '%s\n' "$component"
+                return
+              fi
+            done
+            printf 'Missing installer component %s\n' "$id" >&2
+            return 1
+          }
+
+          id_prefix=io.github.clementmouchet.mg6100series-oss.driver
+          driver=$(component_for "$id_prefix.printing")/Payload
+          catalog=$(component_for "$id_prefix.printer-catalog")/Payload
+          service=$(component_for "$id_prefix.scanner-service")
+          filters=("$driver"/bin/rastertogutenprint.*)
+          (( ${#filters[@]} == 1 ))
+          for binary in "${filters[0]}" "$driver"/bin/{airsaned,scanimage,mg6100series-scan-service,mg6100series-pair-scanner,mg6100series-ink-levels}; do
+            test -x "$binary"
+            test "$(lipo -archs "$binary")" = "$DRIVER_ARCH"
+            test "$(vtool -show-build "$binary" | awk '$1 == "minos" { print $2 }')" = "$MACOSX_DEPLOYMENT_TARGET"
+            codesign --verify --strict "$binary"
+            otool -L "$binary" | awk 'NR > 1 && $1 !~ /^\/(usr\/lib\/|System\/Library\/)/ { print $1 > "/dev/stderr"; invalid=1 } END { exit invalid }'
+          done
+          "$driver/bin/scanimage" --version
+
+          ppds=("$catalog"/*.ppd)
+          (( ${#ppds[@]} == 1 ))
+          cmp "${ppds[0]}" "$driver/$(basename "${ppds[0]}")"
+          cupstestppd -q -I filters "${ppds[0]}"
+          for daemon in scanner ink queue-names; do
+            label="$id_prefix.$daemon"
+            plist="$service/Payload/$label.plist"
+            plutil -lint "$plist"
+            test "$(plutil -extract Label raw -o - "$plist")" = "$label"
+            program=$(plutil -extract ProgramArguments.0 raw -o - "$plist")
+            [[ $program == /Library/Printers/CanonMG6100Series/bin/* ]]
+            test -x "$driver/bin/$(basename "$program")"
+          done
+          names_plist="$service/Payload/$id_prefix.queue-names.plist"
+          test "$(plutil -extract ProgramArguments.1 raw -o - "$names_plist")" = "--sync-queues"
+          test -x "$service/Scripts/postinstall"
+          bash -n "$service/Scripts/postinstall"
+
+          artifacts="$RUNNER_TEMP/driver-artifacts"
+          source_dir="$package_name-Source"
+          source_root="$RUNNER_TEMP/$source_dir"
+          mkdir -p "$artifacts" "$source_root/.build/downloads"
+          cp "$package" "$artifacts/"
+          git archive HEAD | tar -xf - -C "$source_root"
+          for file in README.md LICENSE THIRD-PARTY-NOTICES.md; do
+            test -s "$source_root/$file"
+          done
+          git rev-parse HEAD > "$source_root/SOURCE-COMMIT"
+          for project in gutenprint sane-backends airsane libusb libjpeg-turbo libpng; do
+            archives=(.build/downloads/"$project"-*.tar.*)
+            if (( ${#archives[@]} != 1 )); then
+              printf 'Expected one pinned source archive for %s\n' "$project" >&2
+              exit 1
+            fi
+            cp "${archives[0]}" "$source_root/.build/downloads/"
+          done
+          tar -czf "$artifacts/$source_dir.tar.gz" -C "$RUNNER_TEMP" "$source_dir"
+          (cd "$artifacts" && shasum -a 256 -- *.pkg *.tar.gz > SHA256SUMS.txt)
+
+      - name: Upload installer and corresponding source
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-${{ matrix.arch }}-driver
+          path: ${{ runner.temp }}/driver-artifacts/
+          if-no-files-found: error
+          compression-level: 0

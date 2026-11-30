@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>io.github.clementmouchet.mg6100series-oss.driver.scanner</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Library/Printers/CanonMG6100Series/bin/mg6100series-scan-service</string>
+    </array>
+    <key>UserName</key>
+    <string>_lp</string>
+    <key>KeepAlive</key>
+    <true/>
+    <key>ThrottleInterval</key>
+    <integer>15</integer>
+</dict>
+</plist>

@@ -1,0 +1,187 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+
+if [[ $# != 1 || $1 != /* ]]; then
+    printf 'Usage: %s ABSOLUTE_DRIVER_STAGING_DIRECTORY\n' "$0" >&2
+    exit 1
+fi
+destination=$1
+CDPATH= cd "$(dirname "$0")"
+# shellcheck source=build-macos-env
+source ./build-macos-env
+project=$PWD
+downloads=$project/.build/downloads
+work=$project/.build/scanner-build/$architecture
+driver_home=/Library/Printers/CanonMG6100Series
+mkdir -p "$downloads" "$work/src" "$work/archives" "$work/include/libusb-1.0" "$work/include/libpng16"
+jobs=$(sysctl -n hw.logicalcpu 2>/dev/null || printf '4\n')
+
+fetch() {
+    local name=$1 checksum=$2 url=$3 timeout=${4:-180} temporary
+    if [[ ! -f $downloads/$name ]]; then
+        temporary=$(mktemp "$downloads/.download.XXXXXXXX")
+        if ! curl --fail --location --silent --show-error --retry 2 --max-time "$timeout" \
+            --proto '=https' --proto-redir '=https' --output "$temporary" "$url" ||
+            ! printf '%s  %s\n' "$checksum" "$temporary" | shasum -a 256 --check --status; then
+            rm -f "$temporary"
+            printf 'Download or checksum verification failed for %s\n' "$name" >&2
+            return 1
+        fi
+        mv "$temporary" "$downloads/$name"
+    fi
+    if ! printf '%s  %s\n' "$checksum" "$downloads/$name" | shasum -a 256 --check --status; then
+        printf 'Checksum mismatch in %s\n' "$downloads/$name" >&2
+        return 1
+    fi
+}
+
+unpack() {
+    if [[ ! -d $work/src/$2 ]]; then
+        tar -xf "$downloads/$1" -C "$work/src"
+    fi
+}
+
+fetch sane-backends-1.4.0.tar.gz f99205c903dfe2fb8990f0c531232c9a00ec9c2c66ac7cb0ce50b4af9f407a72 \
+    https://gitlab.com/-/project/429008/uploads/843c156420e211859e974f78f64c3ea3/sane-backends-1.4.0.tar.gz
+air_archive=airsane-0.4.16.tar.gz
+fetch "$air_archive" 98debd9ae88561b0604cf0b8932feea5e5d1a3f02f84aa1a1bcd09becda56d73 \
+    https://codeload.github.com/SimulPiscator/AirSane/tar.gz/refs/tags/v0.4.16
+fetch libusb-1.0.30.tar.bz2 fea36f34f9156400209595e300840767ab1a385ede1dc7ee893015aea9c6dbaf \
+    https://github.com/libusb/libusb/releases/download/v1.0.30/libusb-1.0.30.tar.bz2
+fetch libjpeg-turbo-3.2.1.tar.gz 6f5819c51649bce2571a23b1b0cd41eae2f57fc3f8908c7ec9e7047efb65ca13 \
+    https://codeload.github.com/libjpeg-turbo/libjpeg-turbo/tar.gz/refs/tags/3.2.1
+fetch libpng-1.6.59.tar.xz d80dd2a38a37f803cb9b6ac7b14bd6e74ddc3b654780a8380bdf93523fdb4389 \
+    https://download.sourceforge.net/libpng/libpng-1.6.59.tar.xz
+
+cmake=$(command -v cmake || true)
+if [[ -z $cmake ]]; then
+    fetch cmake-4.5.1-macos-universal.tar.gz e1fb288543e4eb2a410e385ecebc64323bda51f0205782f2b094ccd5d572ca2d \
+        https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-macos-universal.tar.gz 600
+    unpack cmake-4.5.1-macos-universal.tar.gz cmake-4.5.1-macos-universal
+    cmake=$work/src/cmake-4.5.1-macos-universal/CMake.app/Contents/bin/cmake
+fi
+
+unpack libusb-1.0.30.tar.bz2 libusb-1.0.30
+unpack libjpeg-turbo-3.2.1.tar.gz libjpeg-turbo-3.2.1
+unpack libpng-1.6.59.tar.xz libpng-1.6.59
+sane_archive=sane-backends-1.4.0.tar.gz
+sane_patches=("$project/scanner/"sane-{pixma-scan-job,usb-references}.patch)
+sane_digest=$(shasum -a 256 "$downloads/$sane_archive" "${sane_patches[@]}" | shasum -a 256 | cut -d ' ' -f 1)
+sane_src=$work/src/sane-$sane_digest
+sane_build=$work/sane-${driver_home##*/}
+if [[ ! -d $sane_src ]]; then
+    (
+        stage=$(mktemp -d "$work/src/.sane.XXXXXXXX")
+        trap 'rm -rf "$stage"' EXIT
+        tar -xf "$downloads/$sane_archive" -C "$stage"
+        for patch_file in "${sane_patches[@]}"; do
+            patch -d "$stage/sane-backends-1.4.0" -i "$patch_file"
+        done
+        mv "$stage/sane-backends-1.4.0" "$sane_src"
+    )
+fi
+usb_src=$work/src/libusb-1.0.30
+jpeg_src=$work/src/libjpeg-turbo-3.2.1
+png_src=$work/src/libpng-1.6.59
+air_patches=("$project/scanner/"airsane-{static-build,transport-labels,device-identity}.patch)
+air_digest=$(shasum -a 256 "$downloads/$air_archive" "${air_patches[@]}" | shasum -a 256 | cut -d ' ' -f 1)
+air_src=$work/src/airsane-$air_digest
+air_build=$work/air-$air_digest
+if [[ ! -d $air_src ]]; then
+    (
+        stage=$(mktemp -d "$work/src/.airsane.XXXXXXXX")
+        trap 'rm -rf "$stage"' EXIT
+        tar -xf "$downloads/$air_archive" -C "$stage"
+        for patch_file in "${air_patches[@]}"; do
+            patch -d "$stage/AirSane-0.4.16" -i "$patch_file"
+        done
+        mv "$stage/AirSane-0.4.16" "$air_src"
+    )
+fi
+cmake_macos=(
+    "-DCMAKE_C_COMPILER=$compiler"
+    "-DCMAKE_CXX_COMPILER=${compiler}++"
+    "-DCMAKE_OSX_ARCHITECTURES=$architecture"
+    "-DCMAKE_OSX_DEPLOYMENT_TARGET=$MACOSX_DEPLOYMENT_TARGET"
+    "-DCMAKE_OSX_SYSROOT=$SDKROOT"
+)
+
+printf 'Building scan components for %s. Logs are in %s\n' "$architecture" "$work"
+(
+    mkdir -p "$work/usb"
+    cd "$work/usb"
+    # The SDK can weak-link pipe2 on macOS versions whose runtime lacks it.
+    CC="$compiler" CFLAGS="-O2 -g0 -arch $architecture" LDFLAGS="-arch $architecture" \
+    ac_cv_func_pipe2=no "$usb_src/configure" --disable-shared --enable-static --disable-dependency-tracking \
+        >configure.log 2>&1
+    make clean >clean.log 2>&1
+    make -j "$jobs" >make.log 2>&1
+)
+"$cmake" -S "$jpeg_src" -B "$work/jpeg" -DCMAKE_BUILD_TYPE=Release "${cmake_macos[@]}" \
+    -DENABLE_SHARED=OFF -DENABLE_STATIC=ON -DREQUIRE_SIMD=OFF -DWITH_TOOLS=OFF -DWITH_TESTS=OFF -DWITH_TURBOJPEG=OFF \
+    > "$work/jpeg-configure.log" 2>&1
+"$cmake" --build "$work/jpeg" --parallel "$jobs" > "$work/jpeg-build.log" 2>&1
+"$cmake" -S "$png_src" -B "$work/png" -DCMAKE_BUILD_TYPE=Release "${cmake_macos[@]}" \
+    -DPNG_SHARED=OFF -DPNG_STATIC=ON -DPNG_FRAMEWORK=OFF -DPNG_TESTS=OFF -DPNG_TOOLS=OFF \
+    > "$work/png-configure.log" 2>&1
+"$cmake" --build "$work/png" --parallel "$jobs" > "$work/png-build.log" 2>&1
+
+ln -sf "$work/usb/libusb/.libs/libusb-1.0.a" "$work/archives/libusb-1.0.a"
+ln -sf "$work/jpeg/libjpeg.a" "$work/archives/libjpeg.a"
+ln -sf "$work/png/libpng16.a" "$work/archives/libpng.a"
+install -m 644 "$usb_src/libusb/libusb.h" "$work/include/libusb-1.0/libusb.h"
+install -m 644 "$png_src/png.h" "$png_src/pngconf.h" "$work/png/pnglibconf.h" "$work/include/libpng16/"
+(
+    mkdir -p "$sane_build"
+    cd "$sane_build"
+    # SANE preloads typed backend functions through a generic function pointer table.
+    CC="$compiler" CFLAGS="-O2 -g0 -Wno-error=incompatible-function-pointer-types -arch $architecture" \
+    CPPFLAGS="-I$jpeg_src/src -I$work/jpeg -I$png_src -I$work/png" \
+    LDFLAGS="-arch $architecture -L$work/archives -lz -Wl,-framework,Security" \
+    USB_CFLAGS="-I$work/include/libusb-1.0" \
+    USB_LIBS="-L$work/archives -lusb-1.0 -lobjc -Wl,-framework,IOKit -Wl,-framework,CoreFoundation" \
+    BACKENDS=pixma "$sane_src/configure" \
+        --prefix="$driver_home" --sysconfdir="$driver_home/share" \
+        --enable-static --disable-shared --disable-dynamic --disable-dependency-tracking \
+        --disable-nls --without-avahi --without-snmp --without-systemd --without-libcurl \
+        --without-poppler-glib --without-usb-record-replay --with-usb >configure.log 2>&1
+    if [[ ! -f .source-digest || $(<.source-digest) != "$sane_digest" ]]; then
+        make clean >clean.log 2>&1
+    fi
+    rm -f frontend/scanimage
+    make -j "$jobs" >make.log 2>&1
+    printf '%s\n' "$sane_digest" > .source-digest
+)
+
+"$cmake" -S "$air_src" -B "$air_build" -DCMAKE_BUILD_TYPE=MinSizeRel "${cmake_macos[@]}" \
+    "-DMG6100SERIES_INCLUDE_DIRS=$sane_src/include;$jpeg_src/src;$work/jpeg;$png_src;$work/png;$work/include" \
+    "-DMG6100SERIES_SANE_ARCHIVE=$sane_build/backend/.libs/libsane.a;$sane_build/sanei/.libs/libsanei.a" \
+    "-DMG6100SERIES_JPEG_ARCHIVE=$work/archives/libjpeg.a" \
+    "-DMG6100SERIES_PNG_ARCHIVE=$work/archives/libpng.a" \
+    "-DMG6100SERIES_USB_ARCHIVE=$work/archives/libusb-1.0.a" > "$work/air-configure.log" 2>&1
+"$cmake" --build "$air_build" --parallel "$jobs" > "$work/air-build.log" 2>&1
+
+mkdir -p "$destination/bin" "$destination/share/airsane" "$destination/share/sane.d" "$destination/share/licenses"
+install -m 755 "$air_build/airsaned" "$sane_build/frontend/scanimage" "$destination/bin/"
+for binary in "$destination/bin/airsaned" "$destination/bin/scanimage"; do
+    [[ $(lipo -archs "$binary") == "$architecture" ]]
+    otool -L "$binary" | awk 'NR > 1 && $1 !~ /^\/(usr\/lib\/|System\/Library\/)/ { error=1; print $1 > "/dev/stderr" } END { exit error }'
+    codesign --force --sign - "$binary"
+done
+
+install -m 644 "$air_src/etc/options.conf" "$air_src/etc/Gnome-scanner.png" "$destination/share/airsane/"
+printf 'allow 127.0.0.0/8\nallow ::1\n' > "$destination/share/airsane/access.conf"
+printf '%s\n' '^(?!pixma:(?:MG6100_|04[Aa]9174[Aa](?:_|$))).*$' > "$destination/share/airsane/ignore.conf"
+printf 'pixma\n' > "$destination/share/sane.d/dll.conf"
+printf 'auto_detection=no\n' > "$destination/share/sane.d/pixma.conf"
+SANE_CONFIG_DIR="$destination/share/sane.d" "$destination/bin/scanimage" -L > "$work/scanimage-smoke.log"
+
+licenses=$destination/share/licenses
+install -m 644 "$air_src/LICENSE" "$licenses/AirSane-GPL-3.0.txt"
+install -m 644 "$sane_src/COPYING" "$licenses/SANE-GPL-2.0.txt"
+install -m 644 "$sane_src/LICENSE" "$licenses/SANE-LICENSE.txt"
+install -m 644 "$usb_src/COPYING" "$licenses/libusb-LGPL-2.1.txt"
+install -m 644 "$jpeg_src/LICENSE.md" "$licenses/libjpeg-turbo.txt"
+install -m 644 "$jpeg_src/README.ijg" "$licenses/libjpeg-IJG.txt"
+install -m 644 "$png_src/LICENSE" "$licenses/libpng.txt"

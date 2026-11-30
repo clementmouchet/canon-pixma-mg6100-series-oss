@@ -1,0 +1,86 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+
+cd -- "$(dirname -- "$0")"
+source ./build-macos-env
+project_dir=$PWD
+work_dir=$project_dir/.build
+prefix=/Library/Printers/CanonMG6100Series
+package_id=io.github.clementmouchet.mg6100series-oss.driver
+version=5.3.5.17
+
+mkdir -p "$work_dir"
+stage=$(mktemp -d "$work_dir/driver-product.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+driver_root=$stage/Driver
+catalog_root=$stage/Catalog
+service_root=$stage/LaunchDaemons
+mkdir -p "$driver_root" "$catalog_root" "$service_root"
+
+./build-print-driver --stage "$driver_root"
+./build-scan-driver "$driver_root"
+install -m 644 LICENSE THIRD-PARTY-NOTICES.md "$driver_root/share/licenses/"
+
+install -m 755 mg6100series-print-setup "$driver_root/bin/mg6100series-print-setup"
+"$compiler" -arch "$architecture" -fobjc-arc -O2 -Werror=unguarded-availability \
+    -Wall -Wextra -Wno-unused-parameter -framework Foundation -framework IOKit \
+    scan-service/scan-service.m -o "$driver_root/bin/mg6100series-scan-service"
+"$compiler" -arch "$architecture" -fobjc-arc -O2 -Werror=unguarded-availability \
+    -Wall -Wextra -Wno-unused-parameter -framework Foundation \
+    mg6100series-pair-scanner.m -lcups -o "$driver_root/bin/mg6100series-pair-scanner"
+"$compiler" -arch "$architecture" -O2 -Wall -Wextra -Werror=unguarded-availability \
+    printing/ink-levels.c -lcups -o "$driver_root/bin/mg6100series-ink-levels"
+for binary in mg6100series-scan-service mg6100series-pair-scanner mg6100series-ink-levels; do
+    codesign --force --sign - "$driver_root/bin/$binary"
+done
+
+ppd=$driver_root/Canon-MG6100-Series-OSS.ppd
+iconset=$stage/Canon-MG6100-Series.iconset
+icon_dir=$driver_root/share/icons
+source_icon=$project_dir/assets/canon-mg6150.png
+mkdir -p "$iconset" "$icon_dir"
+for size in 16 32 128 256 512; do
+    doubled=$((size * 2))
+    sips -z "$size" "$size" "$source_icon" --out "$iconset/icon_${size}x${size}.png" >/dev/null
+    sips -z "$doubled" "$doubled" "$source_icon" --out "$iconset/icon_${size}x${size}@2x.png" >/dev/null
+done
+iconutil -c icns "$iconset" -o "$icon_dir/Canon-MG6100-Series.icns"
+install -m 644 "$iconset/icon_512x512.png" "$icon_dir/Canon-MG6100-Series.png"
+airsane_options=$driver_root/share/airsane/options.conf
+awk '/^icon[[:space:]]/ { $0 = "icon ../icons/Canon-MG6100-Series.png" } { print }' \
+    "$airsane_options" > "$stage/airsane-options.conf"
+mv "$stage/airsane-options.conf" "$airsane_options"
+rm "$driver_root/share/airsane/Gnome-scanner.png"
+printf '\n*APPrinterIconPath: "%s/share/icons/Canon-MG6100-Series.icns"\n' "$prefix" >> "$ppd"
+
+printf '\n*%% Canon supply status\n' >> "$ppd"
+printf '*cupsFilter: "application/vnd.cups-command 0 %s/bin/mg6100series-ink-levels"\n' "$prefix" >> "$ppd"
+cat >> "$ppd" <<'EOF'
+*cupsCommands: "ReportLevels"
+*cupsSNMPSupplies: False
+*cupsMarkerNotice: "Ink levels are estimated by the printer."
+EOF
+cupstestppd -q -I filters "$ppd"
+
+install -m 644 "$ppd" "$catalog_root/Canon-MG6100-Series-OSS.ppd"
+install -m 644 "scan-service/$package_id.scanner.plist" "printing/$package_id.ink.plist" \
+    "printing/$package_id.queue-names.plist" "$service_root/"
+plutil -lint "$service_root/"*.plist
+
+pkgbuild --root "$driver_root" --install-location "$prefix" --ownership recommended \
+    --identifier "$package_id.printing" --version "$version" "$stage/Driver.pkg"
+pkgbuild --root "$catalog_root" --install-location /Library/Printers/PPDs/Contents/Resources \
+    --ownership recommended --identifier "$package_id.printer-catalog" --version "$version" \
+    "$stage/PrinterCatalog.pkg"
+pkgbuild --root "$service_root" --install-location /Library/LaunchDaemons --ownership recommended \
+    --scripts installer/scripts --identifier "$package_id.scanner-service" --version "$version" \
+    "$stage/ScannerService.pkg"
+
+sed -e "s/@ARCHITECTURE@/$architecture/g" -e "s/@MINIMUM_MACOS@/$MACOSX_DEPLOYMENT_TARGET/g" \
+    installer/Distribution.xml > "$stage/Distribution.xml"
+productbuild --distribution "$stage/Distribution.xml" --resources installer/resources \
+    --package-path "$stage" "$stage/Combined.pkg"
+package=$work_dir/Canon-PIXMA-MG6100-Series-OSS-$architecture.pkg
+mv "$stage/Combined.pkg" "$package"
+printf 'Built %s\n' "$package"

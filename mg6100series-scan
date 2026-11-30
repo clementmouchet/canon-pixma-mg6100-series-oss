@@ -1,0 +1,180 @@
+#!/bin/bash
+set -eu
+
+usage() {
+    cat <<'EOF'
+Usage: mg6100series-scan [--usb | --host IPV4] --list
+       mg6100series-scan [--usb | --host IPV4] [--device ID] [--dpi DPI]
+                        [--mode color|gray] OUTPUT
+
+Scan one page from the Canon PIXMA MG6100 series flatbed.
+Without --usb or --host, discover both USB and network scanners.
+OUTPUT must end with .png, .tif, .tiff, .jpg, or .jpeg.
+The default is color at 300 dpi. Existing files are preserved.
+EOF
+}
+
+die() {
+    printf 'mg6100series-scan: %s\n' "$*" >&2
+    exit 1
+}
+
+transport=auto
+host=
+requested_device=
+list=no
+dpi=300
+mode=Color
+
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --usb)
+            [ "$transport" = auto ] || die 'choose one of --usb and --host'
+            transport=usb
+            ;;
+        --host)
+            [ "$#" -ge 2 ] || die '--host requires the printer’s IPv4 address'
+            [ "$transport" = auto ] || die 'choose one of --usb and --host'
+            host=$2
+            transport=bjnp
+            shift
+            ;;
+        --device)
+            [ "$#" -ge 2 ] && [ -n "$2" ] || die '--device requires an ID from --list'
+            requested_device=$2
+            shift
+            ;;
+        --list) list=yes ;;
+        --dpi)
+            [ "$#" -ge 2 ] || die '--dpi requires a value'
+            dpi=$2
+            shift
+            ;;
+        --mode)
+            [ "$#" -ge 2 ] || die '--mode requires color or gray'
+            case "$2" in
+                color) mode=Color ;;
+                gray) mode=Gray ;;
+                *) die '--mode requires color or gray' ;;
+            esac
+            shift
+            ;;
+        -h|--help) usage; exit 0 ;;
+        --) shift; break ;;
+        -*) die "unknown option $1. Run mg6100series-scan --help" ;;
+        *) break ;;
+    esac
+    shift
+done
+
+case "$dpi" in
+    75|150|300|600|1200|2400) ;;
+    *) die '--dpi must be 75, 150, 300, 600, 1200, or 2400' ;;
+esac
+
+if [ "$transport" = bjnp ]; then
+    ipv4_pattern='^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}$'
+    [[ "$host" =~ $ipv4_pattern ]] || die 'enter the printer’s IPv4 address in dotted decimal'
+    IFS=. read -r first second third fourth <<< "$host"
+    for octet in "$first" "$second" "$third" "$fourth"; do
+        [ "$octet" -le 255 ] || die 'enter an IPv4 address with octets between 0 and 255'
+    done
+fi
+
+if [ "$list" = yes ]; then
+    [ "$#" -eq 0 ] && [ -z "$requested_device" ] || die 'use --list without an output path or --device'
+else
+    [ "$#" -eq 1 ] && [ -n "$1" ] || die 'supply one output path or use --list'
+    case "$1" in
+        /*) output=$1 ;;
+        *) output=./$1 ;;
+    esac
+    case "$output" in
+        *.[Pp][Nn][Gg]) format=png ;;
+        *.[Tt][Ii][Ff]|*.[Tt][Ii][Ff][Ff]) format=tiff ;;
+        *.[Jj][Pp][Gg]|*.[Jj][Pp][Ee][Gg]) format=jpeg ;;
+        *) die 'use a .png, .tif, .tiff, .jpg, or .jpeg output path' ;;
+    esac
+    output_dir=${output%/*}
+    output_dir=${output_dir:-/}
+    [ -d "$output_dir" ] || die "output directory does not exist: $output_dir"
+    [ ! -e "$output" ] && [ ! -L "$output" ] || die "output already exists: $output"
+fi
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+installed_scanimage=/Library/Printers/CanonMG6100Series/bin/scanimage
+local_scanimage=$script_dir/.build/scanner-build/$(/usr/bin/uname -m)/sane-CanonMG6100Series/frontend/scanimage
+if [ -x "$installed_scanimage" ]; then
+    scanimage=$installed_scanimage
+elif [ -x "$local_scanimage" ]; then
+    scanimage=$local_scanimage
+elif [ -x /opt/homebrew/bin/scanimage ]; then
+    scanimage=/opt/homebrew/bin/scanimage
+else
+    scanimage=$(command -v scanimage || true)
+fi
+[ -n "$scanimage" ] || die 'install the Canon PIXMA MG6100 Series OSS package or run brew install sane-backends'
+
+config_dir=
+temporary_output=
+cleanup() {
+    if [ -n "$temporary_output" ]; then
+        rm -f "$temporary_output"
+    fi
+    if [ -n "$config_dir" ]; then
+        rm -f "$config_dir/dll.conf" "$config_dir/pixma.conf"
+        rmdir "$config_dir"
+    fi
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+config_dir=$(mktemp -d "${TMPDIR:-/tmp}/mg6100series-sane.XXXXXXXX")
+printf 'pixma\n' > "$config_dir/dll.conf"
+case "$transport" in
+    auto) : > "$config_dir/pixma.conf" ;;
+    usb) printf 'networking=no\n' > "$config_dir/pixma.conf" ;;
+    bjnp) printf 'auto_detection=no\nbjnp://%s\n' "$host" > "$config_dir/pixma.conf" ;;
+esac
+export SANE_CONFIG_DIR="$config_dir"
+export LC_ALL=C
+
+devices=$("$scanimage" -f '%d%n') || die 'SANE scanner discovery failed'
+selected=
+count=0
+while IFS= read -r device; do
+    case "$transport:$device" in
+        auto:pixma:04A9174A|auto:pixma:04A9174A_*|auto:pixma:MG6100_*|\
+        usb:pixma:04A9174A|usb:pixma:04A9174A_*|bjnp:pixma:MG6100_*) ;;
+        *) continue ;;
+    esac
+    if [ "$list" = yes ]; then
+        printf '%s\n' "$device"
+    fi
+    if [ -z "$requested_device" ] || [ "$requested_device" = "$device" ]; then
+        selected=$device
+        count=$((count + 1))
+    fi
+done <<< "$devices"
+
+if [ "$count" -eq 0 ]; then
+    [ -z "$requested_device" ] || die "scanner ID was not found: $requested_device"
+    case "$transport" in
+        auto) die 'no MG6100 series scanner found. Try --host with its IPv4 address or connect by USB' ;;
+        usb) die 'no MG6100 series scanner found on USB. Check the cable and printer power' ;;
+        bjnp) die "no MG6100 series scanner detected at $host via BJNP (port 8612)" ;;
+    esac
+fi
+[ "$list" = no ] || exit 0
+[ "$count" -eq 1 ] || die 'multiple MG6100 scanners found. Run --list and select one with --device ID'
+
+temporary_output=$(mktemp "$output_dir/.mg6100series-scan.XXXXXXXX")
+"$scanimage" -d "$selected" -p --format="$format" --mode="$mode" --resolution="$dpi" > "$temporary_output" \
+    || die 'scan failed'
+[ -s "$temporary_output" ] || die 'scanner returned an empty image'
+
+# Publish a complete image without replacing a file created during the scan.
+/bin/link "$temporary_output" "$output" || die "could not save $output"
+printf 'Saved %s\n' "$output"

@@ -1,0 +1,45 @@
+--- a/src/cups/rastertogutenprint.c
++++ b/src/cups/rastertogutenprint.c
+@@ -1091,6 +1091,7 @@
+   const char		*ppdfile;	/* PPD environment variable */
+   ppd_file_t		*ppd;		/* PPD file */
+   ppd_size_t		*size;
++  ppd_attr_t		*driver_name, *driver_version;
+   const stp_printer_t	*printer;	/* Printer driver */
+   int			num_options;	/* Number of CUPS options */
+   cups_option_t		*options;	/* CUPS options */
+@@ -1193,7 +1194,19 @@
+     return (1);
+   }
+ 
+-  if (ppd->nickname == NULL)
++  /* The packaged PPD separates its display name from its print version. */
++  driver_version = ppdFindAttr(ppd, "StpDriverVersion", NULL);
++  if (driver_version)
++  {
++    if (!driver_version->value || strcmp(driver_version->value, version_id) != 0)
++    {
++      fprintf(stderr, "ERROR: The PPD driver version is incompatible with Gutenprint %s.\n",
++              version_id);
++      ppdClose(ppd);
++      return (1);
++    }
++  }
++  else if (ppd->nickname == NULL)
+   {
+     stp_i18n_printf(po, _("ERROR: Gutenprint did not find a NickName attribute "
+                           "in PPD file \"%s\"!\n"), ppdfile);
+@@ -1270,7 +1283,12 @@
+   * Figure out which driver to use...
+   */
+ 
+-  printer = stp_get_printer_by_driver(ppd->modelname);
++  driver_name = ppdFindAttr(ppd, "StpDriverName", NULL);
++  printer = NULL;
++  if (driver_name && driver_name->value)
++    printer = stp_get_printer_by_driver(driver_name->value);
++  if (!printer)
++    printer = stp_get_printer_by_driver(ppd->modelname);
+   if (!printer)
+     printer = stp_get_printer_by_long_name(ppd->modelname);
+ 

@@ -1,0 +1,68 @@
+--- sanei/sanei_usb.c
++++ sanei/sanei_usb.c
+@@ -377,4 +377,16 @@
+ #endif /* !defined(HAVE_LIBUSB_LEGACY) && !defined(HAVE_LIBUSB) */
+ 
++/* The device table owns the name and one libusb reference per entry. */
++static void
++free_device_entry (device_list_type *device)
++{
++  free (device->devname);
++  device->devname = NULL;
++#ifdef HAVE_LIBUSB
++  libusb_unref_device (device->lu_device);
++  device->lu_device = NULL;
++#endif
++}
++
+ /**
+  * store the given device in device list if it isn't already
+@@ -405,4 +417,5 @@
+ #endif
+ #ifdef HAVE_LIBUSB
++          libusb_unref_device (devices[i].lu_device);
+           devices[i].lu_device = device.lu_device;
+ #endif
+@@ -423,14 +436,10 @@
+   if(pos > -1){
+     DBG (3, "store_device: overwrite dn %d with %s\n", pos, device.devname);
+-    /* we reuse the slot used by a now missing device
+-     * so we free the allocated memory for the missing one */
+-    if (devices[pos].devname) {
+-      free(devices[pos].devname);
+-      devices[pos].devname = NULL;
+-    }
++    free_device_entry (&devices[pos]);
+   }
+   else{
+     if(device_number >= MAX_DEVICES){
+       DBG (3, "store_device: no room for %s\n", device.devname);
++      free_device_entry (&device);
+       return;
+     }
+@@ -1493,10 +1502,6 @@
+       for (i = 0; i < device_number; i++)
+         {
+-          if (devices[i].devname != NULL)
+-            {
+-              DBG (5, "%s: freeing device %02d\n", __func__, i);
+-              free(devices[i].devname);
+-              devices[i].devname=NULL;
+-            }
++          DBG (5, "%s: freeing device %02d\n", __func__, i);
++          free_device_entry (&devices[i]);
+         }
+ #ifdef HAVE_LIBUSB
+@@ -1958,10 +1963,10 @@
+ 
+       memset (&device, 0, sizeof (device));
+-      device.lu_device = libusb_ref_device(dev);
+       snprintf (devname, sizeof (devname), "libusb:%03d:%03d",
+ 		busno, address);
+       device.devname = strdup (devname);
+       if (!device.devname)
+-	return;
++	break;
++      device.lu_device = libusb_ref_device (dev);
+       device.vendor = vid;
+       device.product = pid;

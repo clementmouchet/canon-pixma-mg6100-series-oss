@@ -1,0 +1,25 @@
+# Shared setup for the macOS driver build scripts.
+if [[ $(uname -s) != Darwin ]]; then
+    echo 'Run this build on macOS with the Xcode Command Line Tools.' >&2
+    exit 1
+fi
+
+architecture=$(uname -m)
+case $architecture in
+    arm64|x86_64) ;;
+    *) printf 'Unsupported macOS build architecture: %s\n' "$architecture" >&2; exit 1 ;;
+esac
+
+xcrun_cmd=(/usr/bin/xcrun)
+if ! compiler=$("${xcrun_cmd[@]}" --find clang 2>/dev/null); then
+    # Current Apple Silicon tools may only have a native xcrun support library.
+    xcrun_cmd=(/usr/bin/arch -arm64 /usr/bin/xcrun)
+    if [[ $architecture != x86_64 ]] || ! compiler=$("${xcrun_cmd[@]}" --find clang 2>/dev/null); then
+        echo 'Install or select a working set of Xcode Command Line Tools.' >&2
+        exit 1
+    fi
+fi
+SDKROOT=$("${xcrun_cmd[@]}" --sdk macosx --show-sdk-path)
+export SDKROOT
+export PATH="$(dirname "$compiler"):$PATH"
+export MACOSX_DEPLOYMENT_TARGET=15.0

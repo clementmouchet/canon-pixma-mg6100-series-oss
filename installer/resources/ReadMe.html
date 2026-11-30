@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Canon PIXMA MG6100 Series OSS</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; font-size: 13px; }
+        h2 { font-size: 16px; margin: 16px 0 4px; }
+        p { margin: 0 0 8px; }
+        ul { margin: 0 0 8px; padding-left: 20px; }
+        li { margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <p>This community driver keeps Canon PIXMA MG6100 series all-in-ones usable through the
+        macOS print dialog, Image Capture, and Preview. The package combines native print and scan
+        engines with the printer definition and local scanner service that make them available to
+        macOS. The Apple Silicon (arm64) and Intel (x86_64) installers require macOS 15 Sequoia or later.</p>
+
+    <h2>Compatible printers</h2>
+    <p>MG6100, MG6110, MG6120, PIXUS MG6130, MG6140, MG6150, MG6170, MG6180.</p>
+
+    <h2>Connection setup</h2>
+    <ul>
+        <li><strong>Wi-Fi.</strong> Put the Mac and printer on the same network. Printing uses
+            LPD and scanning uses Canon BJNP. For manual printer setup, choose Line Printer
+            Daemon (LPD), enter the printer’s address, and set Queue to <code>auto</code>.</li>
+        <li><strong>USB.</strong> Connect the powered-on printer with a USB data cable. macOS
+            handles USB printing and the bundled SANE PIXMA backend handles USB scanning.</li>
+    </ul>
+    <p>When both functions are discovered, setup attempts to pair them in Printers &amp; Scanners.
+        To add the printer manually, select <strong>Canon PIXMA MG6100 Series OSS</strong> under
+        <strong>Use → Select Software</strong>. The printer's display name ends in
+        <strong>(WiFi)</strong> or <strong>(USB)</strong> after setup. Open the scanner from the
+        paired entry or use Image Capture or Preview. Print Center can request ink levels over
+        Wi-Fi or USB.</p>
+
+    <h2>Included software and source</h2>
+    <ul>
+        <li><strong>Gutenprint 5.3.5</strong> converts macOS print jobs into the Canon printer’s
+            raster format. <a href="https://sourceforge.net/projects/gimp-print/files/gutenprint-5.3/5.3.5/">Gutenprint source</a></li>
+        <li><strong>SANE Backends 1.4.0</strong> provides the PIXMA scanner driver and the
+            <code>scanimage</code> diagnostic utility. <a href="https://gitlab.com/sane-project/backends/-/tree/1.4.0">SANE source</a></li>
+        <li><strong>AirSane 0.4.16</strong> presents the scanner to macOS as an AirScan device
+            on this Mac’s loopback interface. <a href="https://github.com/SimulPiscator/AirSane/tree/v0.4.16">AirSane source</a></li>
+        <li><strong>libusb 1.0.30</strong> handles scanner USB access.
+            <a href="https://github.com/libusb/libusb/tree/v1.0.30">libusb source</a></li>
+        <li><strong>libjpeg-turbo 3.2.1</strong> encodes JPEG scans.
+            <a href="https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.1">libjpeg-turbo source</a></li>
+        <li><strong>libpng 1.6.59</strong> encodes PNG scans.
+            <a href="https://github.com/pnggroup/libpng/tree/v1.6.59">libpng source</a></li>
+    </ul>
+    <p>This project supplies the MIT-licensed device setup, scanner pairing, background service
+        supervisor, ink reporting, and artwork. It uses the CUPS print system supplied by macOS.
+        Upstream license texts and notices install under <code>/Library/Printers/CanonMG6100Series/share/</code>.
+        Each installer’s matching <code>-Source.tar.gz</code> build artifact contains the upstream
+        archives, patches, and build scripts.</p>
+</body>
+</html>

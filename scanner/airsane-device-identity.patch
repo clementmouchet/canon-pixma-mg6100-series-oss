@@ -1,0 +1,64 @@
+--- server/scanner.cpp
++++ server/scanner.cpp
+@@ -446,6 +446,10 @@
+   else
+     s = mDeviceInfo.name.substr(0, pos + 1);
+   s += mMakeAndModel + ':';
++  // The MG6100 series USB ID includes its serial when supplied by the device.
++  // Keep the USB and Wi-Fi scanner identities distinct.
++  if (mDeviceInfo.name.rfind("pixma:04A9174A", 0) == 0)
++    s += mDeviceInfo.name + ':';
+   int i = 0;
+   std::ostringstream oss;
+   bool found = false;
+--- server/server.cpp
++++ server/server.cpp
+@@ -27,6 +27,7 @@
+ #include <sstream>
+ #include <iomanip>
+ #include <unistd.h>
++#include <net/if.h>
+ 
+ #include "mainpage.h"
+ #include "scannerpage.h"
+@@ -495,6 +496,12 @@
+   else
+     pService->setTxt("note", pScanner->note());
+   pService->setTxt("uuid", pScanner->uuid());
++  const auto loopbackIndex = ::if_nametoindex("lo0");
++  const auto& deviceName = pScanner->saneName();
++  if (loopbackIndex && interfaceIndex() == static_cast<int>(loopbackIndex) &&
++      (deviceName.rfind("pixma:MG6100_", 0) == 0 ||
++       deviceName.rfind("pixma:04A9174A", 0) == 0))
++    pService->setTxt("mg6100series-device", deviceName);
+   s = pScanner->uri();
+   if (!s.empty() && s.front() == '/')
+     s = s.substr(1);
+--- basic/uuid.cpp
++++ basic/uuid.cpp
+@@ -23,4 +23,8 @@
+ #include <iostream>
+ #include <functional>
+ #include <iomanip>
++#ifdef __APPLE__
++#include <ctime>
++#include <uuid/uuid.h>
++#endif
+ #include <unistd.h>
+@@ -32,6 +36,16 @@ getMachineId()
+   std::string id;
+   std::getline(std::ifstream("/etc/machine-id"), id);
+   if (id.empty()) {
++#ifdef __APPLE__
++    // A zero timeout can wait indefinitely for the hardware identifier.
++    uuid_t hostId = {};
++    const struct timespec timeout = {0, 500000000};
++    if (::gethostuuid(hostId, &timeout) == 0 && !::uuid_is_null(hostId)) {
++      uuid_string_t text;
++      ::uuid_unparse_lower(hostId, text);
++      return text;
++    }
++#endif
+     char buf[1024] = { 0 };
+     if (!::gethostname(buf, sizeof(buf) - 1))
+       id = buf;

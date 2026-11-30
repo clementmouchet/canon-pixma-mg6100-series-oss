@@ -1,0 +1,60 @@
+#!/bin/sh
+set -eu
+
+if [ "$3" != / ]; then
+    exit 0
+fi
+
+driver_dir=/Library/Printers/CanonMG6100Series
+service_id=io.github.clementmouchet.mg6100series-oss.driver
+legacy_id=org.mg6150.native
+daemon_dir=/Library/LaunchDaemons
+
+unload() {
+    target=system/$1
+    if ! /bin/launchctl print "$target" >/dev/null 2>&1; then
+        return 0
+    fi
+    /bin/launchctl bootout "$target"
+    remaining=10
+    while /bin/launchctl print "$target" >/dev/null 2>&1; do
+        if [ "$remaining" -eq 0 ]; then
+            echo "Could not unload the previous service $1." >&2
+            return 1
+        fi
+        /bin/sleep 1
+        remaining=$((remaining - 1))
+    done
+}
+
+# Reload existing jobs so launchd uses the executable paths in the new plists.
+for service in scanner ink queue-names; do
+    unload "$legacy_id.$service"
+    /bin/rm -f "$daemon_dir/$legacy_id.$service.plist"
+    unload "$service_id.$service"
+done
+
+for namespace in "$legacy_id" "$service_id"; do
+    ink_socket=/private/var/run/$namespace.ink.sock
+    if [ -S "$ink_socket" ]; then
+        /bin/rm -f "$ink_socket"
+    fi
+done
+
+/bin/launchctl bootstrap system "$daemon_dir/$service_id.scanner.plist"
+/bin/launchctl bootstrap system "$daemon_dir/$service_id.ink.plist"
+
+legacy_catalog=/Library/Printers/PPDs/Contents/Resources/Canon-MG6150-Native.ppd
+if "$driver_dir/bin/mg6100series-pair-scanner" --apply-branding; then
+    if [ -f "$legacy_catalog" ] && /usr/bin/grep -Fq '/Library/Printers/CanonMG6150/bin/rastertogutenprint.5.3' "$legacy_catalog"; then
+        /bin/rm -f "$legacy_catalog"
+    fi
+else
+    echo 'One or more native queues could not be updated with the new driver paths.' >&2
+fi
+
+if ! "$driver_dir/bin/mg6100series-print-setup" --auto; then
+    echo 'Automatic printer setup did not finish. Check the printer in Printers & Scanners.' >&2
+fi
+
+/bin/launchctl bootstrap system "$daemon_dir/$service_id.queue-names.plist"

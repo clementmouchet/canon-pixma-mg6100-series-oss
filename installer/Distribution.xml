@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<installer-gui-script minSpecVersion="2">
+    <title>Canon PIXMA MG6100 Series OSS</title>
+    <readme file="ReadMe.html" mime-type="text/html"/>
+    <options customize="never" hostArchitectures="@ARCHITECTURE@"/>
+    <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
+    <installation-check script="checkArchitecture()"/>
+    <script><![CDATA[
+        function checkArchitecture() {
+            // Check the hardware even if Installer is running under Rosetta.
+            var appleSilicon = system.sysctl("hw.optional.arm64") == 1;
+            var architecture = appleSilicon ? "arm64" : "x86_64";
+            if (architecture === "@ARCHITECTURE@") return true;
+
+            my.result.type = "Fatal";
+            var chip = appleSilicon ? "Apple Silicon" : "Intel";
+            my.result.message = "Choose the " + chip + " installer (" + architecture + ") for this Mac.";
+            return false;
+        }
+    ]]></script>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="@MINIMUM_MACOS@"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="driver"/>
+        <line choice="catalog"/>
+        <line choice="service"/>
+    </choices-outline>
+    <choice id="driver" visible="false">
+        <pkg-ref id="io.github.clementmouchet.mg6100series-oss.driver.printing">Driver.pkg</pkg-ref>
+    </choice>
+    <choice id="catalog" visible="false">
+        <pkg-ref id="io.github.clementmouchet.mg6100series-oss.driver.printer-catalog">PrinterCatalog.pkg</pkg-ref>
+    </choice>
+    <choice id="service" visible="false">
+        <pkg-ref id="io.github.clementmouchet.mg6100series-oss.driver.scanner-service">ScannerService.pkg</pkg-ref>
+    </choice>
+</installer-gui-script>

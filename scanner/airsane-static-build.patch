@@ -1,0 +1,41 @@
+--- CMakeLists.txt
++++ CMakeLists.txt
+@@ -27,20 +27,7 @@
+ endif()
+ 
+ if(APPLE)
+-  include_directories(
+-    /opt/local/include
+-    /opt/homebrew/include
+-    /usr/local/include
+-  )
+-  if(IS_DIRECTORY /opt/local/lib)
+-    link_directories(/opt/local/lib)
+-  endif()
+-  if(IS_DIRECTORY /opt/homebrew/lib)
+-    link_directories(/opt/homebrew/lib)
+-  endif()
+-  if(IS_DIRECTORY /usr/local/lib)
+-    link_directories(/usr/local/lib)
+-  endif()
++  include_directories(${MG6100SERIES_INCLUDE_DIRS})
+   set(ZEROCONF_FILES
+     zeroconf/mdnspublisher-dnssd.mm
+     zeroconf/networkhotplugnotifier-macos.mm
+@@ -105,11 +92,12 @@
+ target_link_libraries(
+     ${PROJECT_NAME}
+     Threads::Threads
+-    sane
+-    jpeg
+-    png
++    ${MG6100SERIES_SANE_ARCHIVE}
++    ${MG6100SERIES_JPEG_ARCHIVE}
++    ${MG6100SERIES_PNG_ARCHIVE}
+     ${ZEROCONF_LIBS}
+-    ${LIBUSB}
++    ${MG6100SERIES_USB_ARCHIVE}
++    "-framework Security" z
+     ${LIBATOMIC}
+ )
+ 

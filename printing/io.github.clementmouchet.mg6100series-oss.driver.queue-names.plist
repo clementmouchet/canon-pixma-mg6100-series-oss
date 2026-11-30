@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>io.github.clementmouchet.mg6100series-oss.driver.queue-names</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Library/Printers/CanonMG6100Series/bin/mg6100series-pair-scanner</string>
+        <string>--sync-queues</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>WatchPaths</key>
+    <array>
+        <string>/private/etc/cups</string>
+        <string>/private/etc/cups/ppd</string>
+    </array>
+    <key>ThrottleInterval</key>
+    <integer>2</integer>
+    <key>StartInterval</key>
+    <integer>30</integer>
+</dict>
+</plist>
