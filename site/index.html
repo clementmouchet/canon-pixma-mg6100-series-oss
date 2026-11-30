@@ -10,6 +10,7 @@
   <link rel="icon" href="assets/printer.png" type="image/png">
   <link rel="stylesheet" href="site.css">
   <script src="feature-tabs.js" defer></script>
+  <script src="printer-drawing.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -42,16 +43,62 @@
 
       <div class="showcase">
         <div class="showcase-tabs" data-tabs aria-label="Driver previews" hidden>
-          <button type="button" id="tab-device" aria-controls="preview-device">Printer</button>
+          <button type="button" id="tab-device" aria-controls="preview-device">PIXMA 6100 series</button>
           <button type="button" id="tab-print" aria-controls="preview-print">Print</button>
           <button type="button" id="tab-scan" aria-controls="preview-scan">Scan</button>
           <button type="button" id="tab-ink" aria-controls="preview-ink">Ink</button>
         </div>
         <div class="showcase-panel" id="preview-device">
-          <div class="showcase-media product-art">
-            <img src="assets/printer.png" width="1254" height="1254" alt="Illustration of a black Canon PIXMA MG6150 with a colour print in the output tray." fetchpriority="high">
+          <div class="showcase-media printer-drawing" data-printer-drawing>
+            <svg viewBox="0 0 640 400" aria-hidden="true">
+              <g class="printer-lines">
+                <g class="ink-outline">
+                  <path pathLength="1" d="M274 90h-61c-21 0-36 3-50 11l-51 28c-12 7-18 15-18 26v30c0 29 12 46 38 46h24m317 0h32c28 0 45-15 45-40v-46c0-20-13-36-35-46-13-6-28-9-50-9h-90"/>
+                  <path pathLength="1" d="M96 148c9 9 22 13 44 13h329c31 0 58-5 80-17"/>
+                  <path pathLength="1" d="m272 110 9-60c.5-4 3-6 7-6l84 4c4 .2 6 3 5 7l-9 56c-.5 4-3 6-7 6h-82c-5 0-8-2-7-7Z"/>
+                  <path pathLength="1" d="M154 204v-15c0-10 6-16 17-16h292c11 0 17 6 17 16v18"/>
+                  <path pathLength="1" d="m180 195-34 51c-5 7-1 14 9 14h322c9 0 13-7 7-15l-36-50"/>
+                </g>
+                <g class="ink-paper">
+                  <path pathLength="1" d="M222 190h197l34 51H182l40-51Z"/>
+                  <path pathLength="1" d="M221 215c29-3 68-4 104-3m-111 10c32-3 77-3 126-2"/>
+                  <path pathLength="1" d="M356 227h63"/>
+                </g>
+                <g class="ink-detail">
+                  <path pathLength="1" d="m116 135 61-32c12-6 25-8 42-8h55m101 0h91c24 0 42 5 57 15 9 6 13 13 8 19-7 8-32 16-70 18H141c-16 0-29-3-25-12"/>
+                  <path pathLength="1" d="m282 107 8-54 77 3-8 51h-77Z"/>
+                  <path pathLength="1" d="M109 168v16c0 19 8 31 25 31h19m352 0c17 0 29-10 29-26v-34m-30 60v-58"/>
+                  <path pathLength="1" d="M161 250h128l8-5h49l8 5h118"/>
+                  <path pathLength="1" d="M346 132c0 6-10 11-23 11s-23-5-23-11 10-11 23-11 23 5 23 11Z"/>
+                  <path pathLength="1" d="M335 132c0 3-5 5-12 5s-12-2-12-5 5-5 12-5 12 2 12 5Z"/>
+                  <path pathLength="1" d="M149 135c0-3 3-5 6-5h22c3 0 4 2 3 5l-2 3c-1 2-3 3-6 3h-23c-3 0-4-2-3-4l3-2Z"/>
+                </g>
+                <g class="ink-accent">
+                  <path pathLength="1" d="m165 131-.6 3m-2.1-.8c-3 1-4 3.4-1.3 4.4 2.8 1 6.2-.5 6.8-2 .4-1-.2-1.8-1.1-2.2"/>
+                  <path pathLength="1" d="M464 132c8-7 21-7 29 0m-24 4c5-4.5 14-4.5 19 0m-14 4c2.6-2 6.4-2 9 0m-4.6 3.2h.2"/>
+                  <path pathLength="1" d="m319 153 9-3"/>
+                  <path pathLength="1" d="M305 70l11 2-2 11-11-2 2-11Zm17 3 10 1-1 11-11-1 2-11Zm16 1 11 1-2 11-10-1 1-11Z"/>
+                </g>
+              </g>
+              <g class="ink-age" data-age-drawing="" transform="translate(201.5 296)">
+                <g data-age-digits="">
+                  <path pathLength="1" d="M7 15L19 5V51M7 51H31"/>
+                  <path pathLength="1" transform="translate(42)" d="M30 8C11 -4 4 16 4 31S10 52 19 52C35 52 36 28 21 26C14 25 8 29 5 35"/>
+                </g>
+                <g class="ink-years" data-age-unit="" transform="translate(94)">
+                  <path pathLength="1" d="M2 22L13 46M26 22L11 57Q8 63 2 64"/>
+                  <path pathLength="1" d="M36 35H56C57 19 36 17 34 34C32 49 49 54 57 44"/>
+                  <path pathLength="1" d="M66 26C71 21 85 19 86 29V47M86 33C75 30 63 34 65 42C67 51 79 50 86 42"/>
+                  <path pathLength="1" d="M98 23V47M98 34Q105 20 114 24"/>
+                  <path pathLength="1" d="M141 26C135 20 120 21 121 30C122 37 141 34 141 43C141 51 126 52 119 46"/>
+                </g>
+              </g>
+            </svg>
           </div>
-          <p class="showcase-caption">The driver uses the MG6150 artwork for the printer icon and scanner thumbnail.</p>
+          <div class="showcase-caption drawing-caption">
+            <p><span data-printer-age>16</span> years, and still going strong</p>
+            <button class="drawing-toggle" type="button" data-drawing-toggle aria-label="Stop printer animation" hidden>Stop</button>
+          </div>
         </div>
         <div class="showcase-panel" id="preview-print" hidden>
           <a class="showcase-media screenshot" href="images/print-center-queues.png">
