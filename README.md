@@ -52,6 +52,29 @@ The package uses the [original MG6150 artwork](assets/canon-mg6150.png) for the 
 
 On an Apple Silicon Mac running macOS 26.7.3, a Canon PIXMA MG6150 completed a one-page print job and produced a valid PNG through Apple’s Image Capture framework over Wi-Fi. The installed queue reports the multifunction capability with the matching AirScan UUID and exposes all six ink levels through CUPS. Hardware verification on an Intel Mac or macOS 15 is pending. USB printing and scanning target the MG6100 series hardware ID `04a9:174a`. Printing uses the macOS CUPS filter interface. Compatibility with macOS 28 is unverified. [Apple’s Rosetta timeline](https://support.apple.com/en-us/102527)
 
+## Architecture
+
+```mermaid
+flowchart TD
+    accTitle: Canon PIXMA MG6100 driver architecture
+    accDescr: macOS prints through CUPS and Gutenprint, and scans through AirSane and SANE PIXMA. Both reach the printer over Wi-Fi or USB.
+
+    subgraph mac["macOS"]
+        print["Print dialog"] --> cups["CUPS print queue"]
+        cups --> gutenprint["Gutenprint raster filter"]
+        gutenprint --> backend["CUPS printer backend"]
+
+        scan["Image Capture or Preview"] -->|"eSCL over loopback"| airsane["AirSane"]
+        airsane --> pixma["SANE PIXMA backend"]
+    end
+
+    backend -->|"Wi-Fi (LPD) or USB"| printer["Canon PIXMA MG6100 series"]
+    pixma -->|"Wi-Fi (BJNP) or USB"| printer
+```
+
+A `launchd` service starts AirSane and refreshes its scanner list when Bonjour or USB reports a change. During setup, the installer uses the AirScan UUID to link the scanner to the matching CUPS queue.
+
+
 ## License
 
 The project’s integration code uses the [MIT license](LICENSE). See [third-party notices](THIRD-PARTY-NOTICES.md) for the bundled components, their licenses, and how to share the matching source alongside the installer.
