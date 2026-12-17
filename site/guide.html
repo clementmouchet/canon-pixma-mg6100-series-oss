@@ -89,7 +89,7 @@ pkgutil --files RECEIPT_ID</code></pre>
         <section id="troubleshooting">
           <h2>Print, scan, and troubleshoot</h2>
           <ul>
-            <li><strong>Print.</strong> Select the new Canon queue in the macOS print dialog. Choose <strong>Color</strong> or <strong>Grayscale</strong> in the driver presets.</li>
+            <li><strong>Print.</strong> Select the new Canon queue in the macOS print dialog. Choose <strong>Color</strong> or <strong>Grayscale</strong> for documents. For quick drafts, <strong>Fast Black &amp; White</strong> prints single-sided at 300 dpi on plain paper using black ink only.</li>
             <li><strong>Scan.</strong> Select the paired printer and click <strong>Open Scanner</strong>, or find <strong>Canon PIXMA MG6100 Series</strong> under <strong>Shared</strong> in Image Capture. In Preview, choose <strong>File → Import from Scanner</strong>.</li>
             <li><strong>Check ink.</strong> Open <strong>Print Center → Printer → Printer Info → Supply Levels</strong> to see the printer’s estimates for its six ink tanks.</li>
           </ul>
@@ -99,6 +99,18 @@ pkgutil --files RECEIPT_ID</code></pre>
             </a>
             <figcaption>Image Capture uses the scanner exposed by the driver.</figcaption>
           </figure>
+          <h3>Print documents</h3>
+          <p>IJ Match automatically selects the measured ink mix for each document, photo and CD preset. It bypasses Gutenprint’s colour adjustments.</p>
+          <p>For a PDF or document on glossy paper, load the rear tray and select your sheet size. Choose <strong>Document - Glossy High (IJ Match)</strong> for ordinary glossy paper or <strong>Document - Glossy II High (IJ Match)</strong> for Canon Photo Paper Plus Glossy II. Both print single-sided at 600 dpi with five inks.</p>
+          <p>Plain-paper documents default to double-sided printing with long-edge binding. Choose <strong>Document - Color</strong> or <strong>Document - Grayscale</strong> with <strong>Single-Sided</strong> or <strong>Double-Sided</strong>. All four presets print at 600 dpi and select the paper source automatically.</p>
+          <p>For pigment black only, choose <strong>Document - Grayscale (Single-Sided)</strong> or <strong>Fast Black &amp; White</strong>. Double-sided grayscale also uses colour inks. For short-edge binding, change <strong>2-Sided Printing</strong> in the print dialog.</p>
+          <h3>Print on photo paper</h3>
+          <p>Load the rear tray with the printable side up and select your sheet size. Photo presets print single-sided at 600 dpi. After upgrading, reselect a preset to refresh settings saved by your app.</p>
+          <p>Choose <strong>Glossy Photo - High (IJ Match)</strong> for ordinary glossy paper or <strong>Glossy II - High (IJ Match)</strong> for Canon Photo Paper Plus Glossy II. Both use the five-ink mix measured from Canon’s Linux driver.</p>
+          <p>For monochrome glossy photos, choose <strong>Black &amp; White Photo - High</strong>. It follows the grey (GY) and photo black (BK) curves and leaves the colour inks unused. Prints may look lighter than Canon’s grayscale mode. For matte paper, choose <strong>Matte Photo - High</strong>.</p>
+          <p>For manual printing on glossy, Glossy II, Pro Platinum or Semi-gloss paper, set <strong>Glossy Photo Inks</strong> to <strong>Color (5 inks)</strong> or <strong>Black and Gray (BK + GY)</strong>. Both support Standard and High quality.</p>
+          <h3>Print a CD label</h3>
+          <p>Choose <strong>High Quality CD (120 mm)</strong> for an inkjet-printable disc. Check that the paper size is <strong>CD - 5 inch</strong>. Leave <strong>CD Hub Size</strong> on <strong>Normal</strong> for a 43 mm centre. Use <strong>Print To Hub</strong> only if the coating extends to a 16 mm centre. Wait for the printer’s load-disc prompt before inserting tray G, printable side up. <a href="https://www.canon.com.au/support/sims-content?cid=11706EEA3E4545CD94B97E639249ACD2&amp;ctype=ts&amp;pid=267dd18e1503470ca3deafd430dde714">Canon’s disc loading instructions</a></p>
           <h3>If the scanner is missing</h3>
           <p>Give the printer a moment after power-on, then reopen Image Capture. For Wi-Fi, confirm that the Mac and printer are on the same network and that <strong>Bonjour</strong> is enabled in the printer’s LAN settings. For USB, check that the printer appears in <strong>System Information → USB</strong> and approve the accessory if macOS prompts. <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/docs/image-capture.md">Scanner setup and troubleshooting</a></p>
           <p><a class="button secondary" href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/issues">Get help on GitHub</a></p>

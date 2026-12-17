@@ -316,15 +316,19 @@ static NSData *iconPPD(NSData *original) {
     return [updated dataUsingEncoding:NSISOLatin1StringEncoding];
 }
 
-static NSDictionary<NSString *, NSString *> *brandedAttributes(void) {
+static NSRange printSettingsRange(NSArray<NSString *> *lines, BOOL legacy) {
+    NSUInteger first = [lines indexOfObject:legacy ? @"*ColorKeyWords: \"Quality\"" : @"*% Begin MG6100 print settings"];
+    NSUInteger last = [lines indexOfObject:legacy ? @"*CloseUI: *Resolution" : @"*% End MG6100 print settings"];
+    if (last == NSNotFound || first >= last) return NSMakeRange(NSNotFound, 0);
+    return NSMakeRange(first, last - first + 1);
+}
+
+static NSDictionary<NSString *, NSString *> *brandedAttributes(NSArray<NSString *> *profile) {
     NSArray<NSString *> *keys = @[@"*ModelName:", @"*ShortNickName:", @"*NickName:", @"*Product:",
                                     @"*PCFileName:", @"*1284DeviceID:", @"*StpDriverName:",
-                                    @"*StpDriverVersion:", @"*StpPPDLocation:",
-                                    @"*APPrinterPreset Color/Color:", @"*APPrinterPreset Grayscale/Grayscale:"];
-    NSString *profile = [NSString stringWithContentsOfFile:DriverProfile
-                                                  encoding:NSISOLatin1StringEncoding error:nil];
+                                    @"*StpDriverVersion:", @"*StpPPDLocation:", @"*StpDefaultDuplex:"];
     NSMutableDictionary<NSString *, NSString *> *attributes = [NSMutableDictionary dictionary];
-    for (NSString *line in [profile componentsSeparatedByCharactersInSet:NSCharacterSet.newlineCharacterSet]) {
+    for (NSString *line in profile) {
         for (NSString *key in keys) {
             if ([line hasPrefix:key]) attributes[key] = line;
         }
@@ -332,12 +336,74 @@ static NSDictionary<NSString *, NSString *> *brandedAttributes(void) {
     return attributes.count == keys.count ? attributes : nil;
 }
 
-static NSData *brandedPPD(NSData *original, NSDictionary<NSString *, NSString *> *attributes) {
+// Older queues could save conflicting choices. Use the new PPD's media rules to fix just those defaults.
+static void resolveMediaDefaults(NSMutableArray<NSString *> *lines, NSArray<NSString *> *settings) {
+    BOOL disc = [lines containsObject:@"*DefaultMediaType: DiscCompat"] || [lines containsObject:@"*DefaultMediaType: DiscOthers"];
+    NSDictionary *fallbacks = @{@"*InputSlot": disc ? @"*DefaultInputSlot: CD" : @"*DefaultInputSlot: Rear",
+                                @"*Duplex": @"*DefaultDuplex: None", @"*StpFullBleed": @"*DefaultStpFullBleed: False",
+                                @"*Resolution": @"*DefaultResolution: 600dpi"};
+    for (NSString *line in settings) {
+        if (![line hasPrefix:@"*UIConstraints: *MediaType "]) continue;
+        NSArray<NSString *> *parts = [line componentsSeparatedByString:@" "];
+        if (parts.count != 5 || ![lines containsObject:[@"*DefaultMediaType: " stringByAppendingString:parts[2]]]) continue;
+        NSString *fallback = fallbacks[parts[3]];
+        if (!fallback) continue;
+        NSString *saved = [NSString stringWithFormat:@"*Default%@: %@", [parts[3] substringFromIndex:1], parts[4]];
+        NSUInteger index = [lines indexOfObject:saved];
+        if (index != NSNotFound) lines[index] = fallback;
+    }
+}
+
+static NSData *brandedPPD(NSData *original, NSDictionary<NSString *, NSString *> *attributes,
+                          NSArray<NSString *> *settings) {
     NSString *ppd = [[NSString alloc] initWithData:original encoding:NSISOLatin1StringEncoding];
     ppd = [ppd stringByReplacingOccurrencesOfString:LegacyRasterFilter withString:RasterFilter];
     ppd = [ppd stringByReplacingOccurrencesOfString:LegacySuppliesFilter withString:SuppliesFilter];
     NSString *newline = [ppd containsString:@"\r\n"] ? @"\r\n" : @"\n";
-    NSMutableString *result = [ppd mutableCopy];
+    // Replace only the driver's quality controls. Keep queue defaults, scanner pairing and supply metadata.
+    NSMutableArray<NSString *> *lines = [[ppd componentsSeparatedByString:newline] mutableCopy];
+    NSRange previous = printSettingsRange(lines, NO);
+    BOOL legacy = previous.location == NSNotFound;
+    if (legacy) previous = printSettingsRange(lines, YES);
+    if (previous.location == NSNotFound) return nil;
+
+    // Upgrade the old plain-paper default once. The factory value follows
+    // the installed profile, so later user changes to DefaultDuplex survive.
+    if ([lines containsObject:@"*DefaultMediaType: Plain"] &&
+        ![lines containsObject:attributes[@"*StpDefaultDuplex:"]]) {
+        NSUInteger simplex = [lines indexOfObject:@"*DefaultDuplex: None"];
+        if (simplex != NSNotFound) lines[simplex] = @"*DefaultDuplex: DuplexNoTumble";
+    }
+
+    BOOL high = [lines containsObject:@"*DefaultcupsPrintQuality: High"];
+    if (legacy) {
+        // Gutenprint encoded the high modes for plain, duplex, photo, disc and postcards as distinct resolutions.
+        for (NSString *choice in @[@"600dpi", @"602x600dpi", @"604x600dpi", @"607x600dpi", @"609x600dpi", @"611x600dpi"]) {
+            if ([lines containsObject:[@"*DefaultResolution: " stringByAppendingString:choice]]) high = YES;
+        }
+    }
+    NSMutableArray<NSString *> *replacement = [settings mutableCopy];
+    NSUInteger resolution = [replacement indexOfObject:@"*DefaultResolution: 600dpi"];
+    NSUInteger quality = [replacement indexOfObject:@"*DefaultcupsPrintQuality: Normal"];
+    if (resolution == NSNotFound || quality == NSNotFound) return nil;
+    if (high) replacement[quality] = @"*DefaultcupsPrintQuality: High";
+    else if ([lines containsObject:@"*DefaultResolution: 300dpi"]) replacement[resolution] = @"*DefaultResolution: 300dpi";
+    // Previous colour defaults (Gray and Compatible) now use IJ Match.
+    NSUInteger glossyInk = [replacement indexOfObject:@"*DefaultMGGlossyInk: IJ"];
+    if (glossyInk != NSNotFound && [lines containsObject:@"*DefaultMGGlossyInk: Mono"])
+        replacement[glossyInk] = @"*DefaultMGGlossyInk: Mono";
+    [lines replaceObjectsInRange:previous withObjectsFromArray:replacement];
+    resolveMediaDefaults(lines, settings);
+
+    // Older installers appended these two presets separately.
+    NSRange managed = NSMakeRange(previous.location, settings.count);
+    NSIndexSet *oldPresets = [lines indexesOfObjectsPassingTest:^BOOL(NSString *line, NSUInteger index, BOOL *stop) {
+        if (NSLocationInRange(index, managed)) return NO;
+        return [line hasPrefix:@"*APPrinterPreset Color/Color:"] ||
+               [line hasPrefix:@"*APPrinterPreset Grayscale/Grayscale:"];
+    }];
+    [lines removeObjectsAtIndexes:oldPresets];
+    NSMutableString *result = [[lines componentsJoinedByString:newline] mutableCopy];
     for (NSString *key in [attributes.allKeys sortedArrayUsingSelector:@selector(compare:)]) {
         NSString *pattern = [NSString stringWithFormat:@"(?m)^%@[^\\r\\n]*",
                              [NSRegularExpression escapedPatternForString:key]];
@@ -359,10 +425,18 @@ static int applyProfiles(BOOL branding) {
         report(@"the bundled printer icon is missing or has unsafe permissions");
         return EXIT_FAILURE;
     }
-    NSDictionary<NSString *, NSString *> *attributes = branding ? brandedAttributes() : nil;
-    if (branding && !attributes) {
-        report(@"the installed driver profile is missing required metadata");
-        return EXIT_FAILURE;
+    NSDictionary<NSString *, NSString *> *attributes = nil;
+    NSArray<NSString *> *settings = nil;
+    if (branding) {
+        NSString *profile = [NSString stringWithContentsOfFile:DriverProfile encoding:NSISOLatin1StringEncoding error:nil];
+        NSArray<NSString *> *lines = [profile componentsSeparatedByString:@"\n"];
+        NSRange range = printSettingsRange(lines, NO);
+        attributes = brandedAttributes(lines);
+        if (!attributes || range.location == NSNotFound) {
+            report(@"the installed driver profile is missing required metadata");
+            return EXIT_FAILURE;
+        }
+        settings = [lines subarrayWithRange:range];
     }
 
     NSError *error = nil;
@@ -376,7 +450,14 @@ static int applyProfiles(BOOL branding) {
         if (![file.pathExtension isEqualToString:@"ppd"]) continue;
         NSData *current = [NSData dataWithContentsOfFile:[CUPSQueuePPDs stringByAppendingPathComponent:file]];
         NSData *updated = iconPPD(current);
-        if (updated && attributes) updated = brandedPPD(updated, attributes);
+        if (updated && attributes) {
+            updated = brandedPPD(updated, attributes, settings);
+            if (!updated) {
+                report([NSString stringWithFormat:@"unrecognized print settings in %@", file]);
+                status = EXIT_FAILURE;
+                continue;
+            }
+        }
         if (!updated || [updated isEqualToData:current]) continue;
 
         NSString *queue = file.stringByDeletingPathExtension;

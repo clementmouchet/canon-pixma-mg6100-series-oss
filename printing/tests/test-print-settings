@@ -1,0 +1,249 @@
+#!/bin/bash
+# Render through the staged PPD and filter only. Never submit jobs to CUPS.
+set -euo pipefail
+export LC_ALL=C
+driver=$1
+work=$2
+export PPD=$driver/Canon-MG6100-Series-OSS.ppd
+export STP_DATA_PATH=$driver/share/gutenprint/5.3/xml
+input_file=assets/canon-mg6150.png
+size=w288h432
+
+render() {
+    local name=$1 option
+    shift
+    if [[ -n $size ]]; then set -- "media=$size" "$@"; fi
+    local args=()
+    for option in "$@"; do args+=(-o "$option"); done
+    printf 'Rendering %s (%s)\n' "$name" "$*"
+    /usr/sbin/cupsfilter -p "$PPD" -m application/vnd.cups-raster "${args[@]}" "$input_file" |
+        STP_DEBUG=64 "$driver/bin/rastertogutenprint.5.3" 1 build "Test $name" 1 "$*" \
+            > "$work/$name.canon"
+}
+
+check_mode() {
+    local name=$1 mode=$2
+    shift 2
+    render "$name" "$@" 2> "$work/render.log" || { tail -40 "$work/render.log" >&2; return 1; }
+    if ! grep -Fq "Final returned mode: '$mode'" "$work/render.log" ||
+       ! tail -c 512 "$work/$name.canon" | grep -aq '<ivec:operation>EndJob</ivec:operation>'; then
+        echo "Expected a complete $name job in mode $mode" >&2
+        grep -E 'ERROR|Final returned mode' "$work/render.log" >&2
+        return 1
+    fi
+}
+
+check_match() {
+    grep -q "MG6100 IJ Match: $1$" "$work/render.log" ||
+        { echo "Expected the $1 IJ Match measurements" >&2; exit 1; }
+}
+
+check_mode MattePhoto 600x600dpi_photohigh APPrinterPreset=MattePhoto
+check_match matte
+header=$(hexdump -v -n 1024 -e '1/1 "%02x"' "$work/MattePhoto.canon")
+[[ $header == *1b2864040002580258* && $header == *1b28630300300a03* &&
+   $header == *1b286c0300341000* && $header == *1b284c0400434d596b* ]] ||
+    { echo "Wrong Canon commands for MattePhoto" >&2; exit 1; }
+
+gray_photo() {
+    local name=$1 paper=$2 feed=$3 medium=$4 quality=$5 levels=$6 mode=$7 header slots sheet=00
+    # ESC (P identifies the sheet separately from the paper finish.
+    if [[ $size == A4 ]]; then sheet=03; fi
+    shift 7
+    check_mode "$name" "$mode" "$@"
+    grep -Fq 'HWResolution = [ 600 600 ]' "$work/render.log"
+    grep -Fq 'Duplex = 0' "$work/render.log"
+    # MG6100 ESC (t slots 1/3/5/7/9 hold C/M/Y/k/H. All others are empty.
+    slots="0000000400${levels}0000000400${levels}0000000200040000000200040000000400${levels}"
+    slots="$slots$(printf '%0120d' 0)"
+    header=$(hexdump -v -n 1024 -e '1/1 "%02x"' "$work/$name.canon")
+    [[ $header == *1b28640400025802581b28745d00808001"${slots}"1b2863030030"$paper$quality"* &&
+       $header == *1b2850060000"${sheet}"00"$medium"01001b286c030034"${feed}"00* &&
+       $header == *1b284a0100101b284c0500434d596b48* ]] ||
+        { echo "Wrong five-ink Canon commands for $name" >&2; return 1; }
+}
+
+gray_photo GlossyIJ         05 05 16 03 08 600x600dpi_photoij APPrinterPreset=GlossyIJ
+check_match glossy
+grep -Fq '(ImageType) (2) (String) [Photo]' "$work/render.log"
+grep -Fq '(Brightness) (2) (Double) [1.000000]' "$work/render.log"
+gray_photo Glossy2IJ        1d 23 32 03 08 600x600dpi_photoij APPrinterPreset=Glossy2IJ
+check_match glossy
+grep -Fq '(Brightness) (2) (Double) [1.000000]' "$work/render.log"
+gray_photo PhotoBlackWhite  05 05 16 03 08 600x600dpi_photohighmono APPrinterPreset=PhotoBlackWhite
+check_match glossy_gray
+grep -Fq '(ImageType) (2) (String) [Photo]' "$work/render.log"
+"$work/test-photo-shadows" --check-mono < "$work/PhotoBlackWhite.canon"
+gray_photo platinum         1e 24 33 03 08 600x600dpi_photohighgray MediaType=PhotoProPlat print-quality=5
+gray_photo semiGloss        1a 1f 2a 02 06 600x600dpi_photogray MediaType=PhotoProSemiGloss
+gray_photo monoRGB          05 05 16 02 06 600x600dpi_photomono MediaType=GlossyPaper ColorModel=RGB MGGlossyInk=Mono
+"$work/test-photo-shadows" --check-mono < "$work/monoRGB.canon"
+# A remembered match setting must only affect the measured colour modes.
+check_mode ijStandard 600x600dpi_photogray MediaType=GlossyPaper MGGlossyInk=IJ
+check_mode ijPlatinum 600x600dpi_photohighgray MediaType=PhotoProPlat MGGlossyInk=IJ cupsPrintQuality=High
+check_mode ijGray 600x600dpi_photohighmono MediaType=GlossyPaper MGGlossyInk=IJ cupsPrintQuality=High ColorModel=Gray
+"$work/test-photo-shadows" --check-mono < "$work/ijGray.canon"
+check_mode otherGray 600x600dpi_photo2 MediaType=PhotopaperOther MGGlossyInk=IJ
+grep -q 'driver will use colors CMYk$' "$work/render.log"
+grep -Fq '(InkLimit) (2) (Double) [2.000000]' "$work/render.log"
+
+check_shadows() {
+    local options="media=$size $1"
+    # Direct PPD interpretation skips the print dialog's media constraints.
+    if [[ $1 != APPrinterPreset=* ]]; then options+=" Duplex=None"; fi
+    shift
+    local input=("$options")
+    if [[ ${1:-} == --16 ]]; then input+=(--16); shift; fi
+    echo "Checking neutral ink coverage ($options)"
+    "$work/test-photo-shadows" "${input[@]}" |
+        "$driver/bin/rastertogutenprint.5.3" 1 build Shadows 1 "$options" 2>"$work/shadows.log" |
+        "$work/test-photo-shadows" "$@"
+}
+check_shadows 'MediaType=PhotopaperOther StpImageType=Photo'
+check_shadows 'MediaType=GlossyPaper StpImageType=Photo cupsPrintQuality=High MGGlossyInk=Gray' --ij
+check_shadows 'APPrinterPreset=GlossyIJ' --ij
+check_shadows 'APPrinterPreset=Glossy2IJ' --16 --ij
+check_shadows 'MediaType=GlossyPaper StpImageType=Photo cupsPrintQuality=Normal' --gray
+check_shadows 'APPrinterPreset=PhotoBlackWhite' --ij-mono
+check_shadows 'MediaType=GlossyPaper ColorModel=RGB cupsPrintQuality=High MGGlossyInk=Mono' --16 --ij-mono
+check_shadows 'MediaType=GlossyPaper StpImageType=Photo ColorModel=Gray' --mono
+
+# macOS can turn duplex off for a single image. Send a two-page text file
+# through CUPS and check the Canon commands as well as the settings.
+input_file=$work/document.txt
+printf 'Front\fBack\n' > "$input_file"
+check_document() {
+    local name=$1 profile=$2 sides=$3 stream
+    shift 3
+    check_mode "$name" 600x600dpi "$@"
+    check_match "$profile"
+    [[ $(grep -c "MG6100 IJ Match: $profile$" "$work/render.log") == 2 ]]
+    grep -Fq 'HWResolution = [ 600 600 ]' "$work/render.log"
+    grep -Fq 'MediaType = "Plain"' "$work/render.log"
+    stream=$(hexdump -v -e '1/1 "%02x"' "$work/$name.canon")
+    # ESC ($ enables duplex. ESC (u with value 1 marks a long-edge back.
+    if [[ $sides == single ]]; then
+        [[ $stream != *1b28240900010002000000000002* && $stream != *1b2875010001* ]]
+    else
+        [[ $stream == *1b28240900010002000000000002* ]]
+        if [[ $sides == long ]]; then
+            [[ $stream == *1b2875010001* ]]
+        else
+            [[ $stream != *1b2875010001* ]]
+        fi
+    fi
+}
+check_document default duplex long
+# Exercise each preset against the opposite queue default.
+sed 's/^\*DefaultDuplex: DuplexNoTumble$/*DefaultDuplex: None/' "$PPD" > "$work/simplex.ppd"
+PPD="$work/simplex.ppd" check_document DocumentColorDuplex duplex long APPrinterPreset=DocumentColorDuplex
+PPD="$work/simplex.ppd" check_document DocumentGrayDuplex duplex_gray long APPrinterPreset=DocumentGrayDuplex
+check_document DocumentColorSimplex plain single APPrinterPreset=DocumentColorSimplex
+check_document DocumentGraySimplex plain_gray single APPrinterPreset=DocumentGraySimplex
+grep -q 'driver will use colors K$' "$work/render.log"
+check_document override plain single APPrinterPreset=Color sides=one-sided
+check_document shortEdge duplex short sides=two-sided-short-edge
+check_mode fast 300x300dpi Resolution=300dpi Duplex=None
+check_match fast
+check_mode fastDuplex 300x300dpi Resolution=300dpi Duplex=DuplexNoTumble
+check_match fast_duplex
+check_mode fastDuplexGray 300x300dpi Resolution=300dpi Duplex=DuplexNoTumble ColorModel=Gray
+check_match fast_duplex_gray
+check_mode FastBlackWhite 300x300dpi APPrinterPreset=FastBlackWhite
+check_match fast_gray
+grep -Fq 'HWResolution = [ 300 300 ]' "$work/render.log"
+grep -Fq 'Duplex = 0' "$work/render.log"
+# ESC (d 300 dpi, (c monochrome plain paper with quality code 1, (L black only.
+header=$(hexdump -v -n 1024 -e '1/1 "%02x"' "$work/FastBlackWhite.canon")
+[[ $header == *1b28640400012c012c* && $header == *1b28630300310001* && $header == *1b284c01004b* ]] ||
+    { echo "Expected fast plain-paper output with only the K channel" >&2; exit 1; }
+check_mode Grayscale 600x600dpi APPrinterPreset=Grayscale Duplex=None
+check_match plain_gray
+grep -q 'driver will use colors K$' "$work/render.log"
+check_mode HighGrayscale 600x600dpi_high APPrinterPreset=HighGrayscale Duplex=None
+check_match plain_high_gray
+grep -q 'driver will use colors K$' "$work/render.log"
+check_mode HighColor 600x600dpi_high APPrinterPreset=HighColor Duplex=None
+check_match plain_high
+# The upstream content presets inherit the document paper and quality.
+for content in Text Graphics TextGraphics Photo LineArt; do
+    check_mode "$content" 600x600dpi "APPrinterPreset=$content"
+    check_match duplex
+done
+# Two-sided jobs share a measured ink mix but have distinct quality bytes.
+for preset in Color Grayscale HighColor HighGrayscale; do
+    mode=600x600dpi
+    quality=02
+    if [[ $preset == High* ]]; then mode=600x600dpi_high2; quality=03; fi
+    check_mode "twoSided$preset" "$mode" "APPrinterPreset=$preset"
+    if [[ $preset == *Grayscale ]]; then check_match duplex_gray; else check_match duplex; fi
+    header=$(hexdump -v -n 1024 -e '1/1 "%02x"' "$work/twoSided$preset.canon")
+    [[ $header == *1b286303003000"$quality"* && $header == *1b284c0400434d594b* ]] ||
+        { echo "Wrong duplex quality or inks for $preset" >&2; exit 1; }
+done
+check_mode high 600x600dpi_high2 print-quality=5
+check_match duplex
+
+# A two-page A4 PDF must use two separate glossy sheets even though the
+# queue defaults to duplex. Neither preset should force a photo size.
+/usr/sbin/cupsfilter -p "$PPD" -i text/plain -m application/pdf -o media=A4 "$input_file" \
+    > "$work/document.pdf" 2> "$work/pdf.log" || { tail -40 "$work/pdf.log" >&2; exit 1; }
+input_file=$work/document.pdf
+size=A4
+for preset in DocumentGlossyIJ DocumentGlossy2IJ; do
+    if [[ $preset == DocumentGlossyIJ ]]; then
+        gray_photo "$preset" 05 05 16 03 08 600x600dpi_photoij "APPrinterPreset=$preset"
+    else
+        gray_photo "$preset" 1d 23 32 03 08 600x600dpi_photoij "APPrinterPreset=$preset"
+    fi
+    for setting in 'MG6100 IJ Match: glossy' 'PageSize = 595x842' 'MediaClass = "Rear"' 'Duplex = 0'; do
+        [[ $(grep -Fc "$setting" "$work/render.log") == 2 ]] ||
+            { echo "Expected $setting on both pages of $preset" >&2; exit 1; }
+    done
+done
+size=w288h432
+input_file=assets/canon-mg6150.png
+check_mode standard 600x600dpi_photo MediaType=PhotopaperMatte
+if grep -q 'MG6100 IJ Match:' "$work/render.log"; then
+    echo "High measurements must not apply to Standard matte paper" >&2
+    exit 1
+fi
+check_mode stale 600x600dpi_photoij MediaType=GlossyPaper Resolution=300dpi print-quality=5
+grep -Fq 'HWResolution = [ 600 600 ]' "$work/render.log"
+grep -Fq 'Set special string InputSlot to Rear' "$work/render.log"
+check_mode savedPlus 600x600dpi_photoij MediaType=PhotoPlusGloss2 InputSlot=Rear cupsPrintQuality=High
+check_mode other 600x600dpi_photo2 MediaType=PhotopaperOther Resolution=600dpi print-quality=5
+
+# Let the preset supply the label size. Check disc detection, tray G, the
+# high-quality disc code, CD feed, and CMY plus dye black in the actual stream.
+size=
+check_mode CDHigh 600x600dpi_photohigh3 APPrinterPreset=CDHigh
+check_match disc
+grep -Fq '(PageSize) (2) (String) [CD5Inch]' "$work/render.log"
+grep -Fq '(CDInnerRadius) (2) (String) [None]' "$work/render.log"
+grep -Fq '(FullBleed) (2) (Bool) [0]' "$work/render.log"
+grep -Fq '(ImageType) (2) (String) [Photo]' "$work/render.log"
+grep -aFq 'MediaDetection=ON' "$work/CDHigh.canon"
+header=$(hexdump -v -n 1100 -e '1/1 "%02x"' "$work/CDHigh.canon")
+[[ $header == *1b2864040002580258* && $header == *1b285006000056001f0100* &&
+   $header == *1b28630300300c03* && $header == *1b286c03003a1200* && $header == *1b284c0400434d596b* ]] ||
+    { echo "Wrong Canon commands for CDHigh" >&2; exit 1; }
+"$work/test-photo-shadows" --disc < "$work/CDHigh.canon"
+check_mode CDHub 600x600dpi_photohigh3 APPrinterPreset=CDHigh StpCDInnerRadius=Small
+"$work/test-photo-shadows" --hub < "$work/CDHub.canon"
+check_mode standardDisc 600x600dpi_photo3 PageSize=CD5Inch MediaType=DiscOthers InputSlot=CD
+
+reject() {
+    local error=$1
+    shift
+    if render invalid "$@" 2> "$work/render.log" ||
+       [[ -s $work/invalid.canon ]] || ! grep -Fq "$error" "$work/render.log"; then
+        echo "Expected rejection before sending data for $*" >&2
+        return 1
+    fi
+}
+reject 'Select the rear tray' MediaType=GlossyPaper InputSlot=Cassette
+reject 'Select CD - 5 inch' PageSize=A4 MediaType=DiscCompat InputSlot=CD
+reject 'Select CD - 5 inch' PageSize=CD3Inch MediaType=DiscCompat InputSlot=CD
+reject 'Select CD - 5 inch' PageSize=CD5Inch MediaType=DiscCompat InputSlot=Rear
+reject 'Select CD - 5 inch' PageSize=CD5Inch MediaType=Plain InputSlot=CD
