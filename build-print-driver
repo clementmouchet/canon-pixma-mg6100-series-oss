@@ -14,6 +14,7 @@ fi
 cd "$(dirname "$0")"
 source ./build-macos-env
 project_dir=$PWD
+customizations=$project_dir/printing/gutenprint
 work_dir=$project_dir/.build
 version=5.3.5
 release=5.3
@@ -59,8 +60,44 @@ fi
 
 # Keep the verified source tree intact. The build directory's copy takes
 # precedence over the upstream file in this out-of-tree build.
-/usr/bin/patch -s -o "$stage/rastertogutenprint.c" \
-    "$source_dir/src/cups/rastertogutenprint.c" "$project_dir/printing/gutenprint-oss-branding.patch"
+/usr/bin/patch -s -o "$stage/branded.c" \
+    "$source_dir/src/cups/rastertogutenprint.c" "$customizations/gutenprint-oss-branding.patch"
+/usr/bin/patch -l -s -o "$stage/rastertogutenprint.c" \
+    "$stage/branded.c" "$customizations/gutenprint-print-settings.patch"
+canon_sources=(print-canon.c canon-modes.h canon-media-mode.h)
+mkdir -p "$stage/src/main"
+for file in "${canon_sources[@]}"; do
+    cp "$source_dir/src/main/$file" "$stage/src/main/"
+done
+/usr/bin/patch -s -d "$stage" -p1 < "$customizations/gutenprint-mg6100-gray.patch"
+cp "$customizations/mg6100-ij.h" "$stage/src/main/"
+# Reject a malformed or incomplete measurement before compiling the filter.
+emit_ij_table() {
+    local file=printing/reference/tables/mg6100-$1.csv
+    LC_ALL=C awk -F, -v name="${1//-/_}" -v cols="$2" -v rows="$3" '
+        BEGIN { print "static const unsigned short mg6100_" name "[] = {" }
+        NF != cols { exit 1 }
+        {
+            for (i = 1; i <= cols; i++)
+                if ($i !~ /^(0|[1-9][0-9]*)$/ || $i > 65535) exit 1
+            print $0 ","
+        }
+        END { if (NR != rows) exit 1; print "};" }
+    ' "$file" || { echo "Invalid MG6100 measurements in $file" >&2; exit 1; }
+}
+{
+    emit_ij_table glossy 5 8000
+    for paper in matte disc plain plain-high duplex fast fast-duplex; do
+        emit_ij_table "$paper" 4 8000
+    done
+    for paper in fast plain plain-high; do
+        emit_ij_table "$paper-gray" 1 256
+    done
+    emit_ij_table glossy-gray 2 256
+    emit_ij_table duplex-gray 4 256
+    emit_ij_table fast-duplex-gray 4 256
+} > "$stage/src/main/mg6100-ij-data.h"
+canon_sources+=(mg6100-ij.h mg6100-ij-data.h)
 printf 'Building Gutenprint %s for %s on macOS %s or later. Logs are in %s\n' \
     "$version" "$architecture" "$MACOSX_DEPLOYMENT_TARGET" "$build_dir"
 jobs=$(sysctl -n hw.logicalcpu 2>/dev/null || printf '4\n')
@@ -78,6 +115,11 @@ jobs=$(sysctl -n hw.logicalcpu 2>/dev/null || printf '4\n')
     if ! cmp -s "$stage/rastertogutenprint.c" src/cups/rastertogutenprint.c; then
         cp "$stage/rastertogutenprint.c" src/cups/rastertogutenprint.c
     fi
+    for file in "${canon_sources[@]}"; do
+        if ! cmp -s "$stage/src/main/$file" "src/main/$file"; then
+            cp "$stage/src/main/$file" "src/main/$file"
+        fi
+    done
     make -j "$jobs" >make.log 2>&1
     make install DESTDIR="$install_dir" >install.log 2>&1
 )
@@ -115,12 +157,7 @@ gzip -dc "$stage/stp-$model.$release.sim.ppd.gz" |
             next
         }
         { print }
-    ' > "$ppd"
-cat >> "$ppd" <<'EOF'
-
-*APPrinterPreset Color/Color: "*ColorModel RGB com.apple.print.preset.graphicsType General com.apple.print.preset.quality mid com.apple.print.preset.output-mode color"
-*APPrinterPreset Grayscale/Grayscale: "*ColorModel Gray com.apple.print.preset.graphicsType General com.apple.print.preset.quality mid com.apple.print.preset.output-mode monochrome"
-EOF
+    ' | LC_ALL=C awk -f "$customizations/print-settings.awk" > "$ppd"
 # Staged filters receive their final owner and mode when Installer applies the package.
 cupstestppd -I filters "$ppd"
 
@@ -133,6 +170,13 @@ if ! ( /usr/sbin/cupsfilter -p "$ppd" -i text/plain -m application/vnd.cups-rast
     printf 'Gutenprint could not render the generated PPD. See %s/smoke.log.\n' "$build_dir" >&2
     exit 1
 fi
+
+"$compiler" -arch "$architecture" -fobjc-arc -O2 -framework Foundation \
+    printing/tests/test-queue-upgrade.m -lcups -o "$stage/test-queue-upgrade"
+"$stage/test-queue-upgrade" "$ppd"
+"$compiler" -arch "$architecture" -O2 -Wall -Wextra printing/tests/test-photo-shadows.c \
+    -lcups -o "$stage/test-photo-shadows"
+bash printing/tests/test-print-settings "$driver_dir" "$stage"
 
 if [[ -n $stage_output ]]; then
     mkdir -p "$stage_output"

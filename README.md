@@ -28,6 +28,50 @@ To add the printer after it is connected, go to **System Settings → Printers &
 
 For manual Wi-Fi setup, use the **IP** tab. Enter the printer’s address, choose **Line Printer Daemon (LPD)**, and enter `auto` for **Queue**. Choose **Canon PIXMA MG6100 Series OSS** in **Use**. On the printer, find its address in **Setup → Device settings → LAN settings → Confirm LAN settings**. Canon exposes the LPR protocol and LPR service advertising switches in **LAN settings → Other settings**. [Canon MG6100 series manual](https://files.canon-europe.com/files/soft39403/Manual/Canon%20MG6100%20EN.pdf#page=856)
 
+### Print presets
+
+**IJ Match runs automatically** for the document, photo and CD presets. The driver uses ink amounts measured from Canon’s MG6100 Linux driver for each paper and quality setting. It bypasses Gutenprint’s brightness, contrast and saturation controls. [How we measured and tested IJ Match](printing/reference/README.md)
+
+For a **PDF or document on glossy paper**, load the rear tray printable side up and choose the sheet size in the print dialog. Select **Document - Glossy High (IJ Match)** for ordinary glossy paper or **Document - Glossy II High (IJ Match)** for Canon Photo Paper Plus Glossy II. Both print single-sided at 600 dpi with the same five inks as the photo presets and fit the whole page within the printable area.
+
+Plain-paper documents default to **double-sided printing with long-edge binding**. The four plain-paper presets use Standard quality at 600 dpi and select the paper source automatically. Choose your paper size in the print dialog.
+
+| Printing | Colour preset | Grayscale preset |
+| --- | --- | --- |
+| Double-sided | **Document - Color (Double-Sided)** | **Document - Grayscale (Double-Sided)** |
+| Single-sided | **Document - Color (Single-Sided)** | **Document - Grayscale (Single-Sided)** |
+
+For short-edge binding or higher quality, use the **2-Sided Printing** and **Print Quality** controls. The generic **Color**, **Grayscale**, **High Quality Color** and **High Quality Grayscale** presets respect the selected binding. On upgrade the installer switches the previous single-sided plain-paper default to long-edge duplex once. It preserves short-edge binding and later changes to your queue default. An app can remember its own settings.
+
+**Fast Black & White** stays single-sided at 300 dpi. All single-sided grayscale document presets use only the large pigment black tank (PGBK) on plain paper. Two-sided grayscale uses cyan, magenta and yellow alongside PGBK. The smaller dye black tank (BK) does not take over when PGBK is empty. Replace the depleted tank. Print head cleaning can consume other inks. [Canon’s explanation of the two black tanks](https://files.canon-europe.com/files/soft39403/Manual/Canon%20MG6100%20EN.pdf#page=120)
+
+### Photo printing
+
+Load photo paper **printable side up in the rear tray**. Select the native **(WiFi)** or **(USB)** queue, choose the size of the sheet and select a preset. The photo presets print single-sided at 600 × 600 dpi with High quality. They leave page size, scaling and borderless printing under your control. [Canon’s MG6150 photo guide](https://www.manualslib.com/manual/1144166/Canon-Pixma-Mg6150.html?page=77)
+
+| Preset | When to use it |
+| --- | --- |
+| **Glossy Photo - High (IJ Match)** | Five-ink colour on ordinary glossy photo paper. |
+| **Glossy II - High (IJ Match)** | The same colour processing with the feed and media settings for Canon Photo Paper Plus Glossy II. |
+| **Black & White Photo - High** | Glossy photos using only the small dye black (BK) and grey (GY) cartridges. |
+| **Matte Photo - High** | Colour on matte paper using cyan, magenta, yellow and photo black. |
+
+**Black & White Photo - High** follows Canon’s measured black and grey curves. Canon’s grayscale mode also uses colour inks. This preset keeps cyan, magenta and yellow blank, so some tones may print lighter.
+
+For manual setup choose **Rear tray**, **600 dpi**, **Image Type → Photograph** and one-sided printing. Select **Glossy Photo Paper**, **Photo Paper Plus Glossy II**, **Photo Paper Pro Platinum** or **Photo Paper Plus Semi-gloss**. Under **Glossy Photo Inks**, choose **Color (5 inks)** or **Black and Gray (BK + GY)**. Grayscale input also selects BK and GY on these papers. **Standard** uses six grey dot levels and **High** uses eight. Manual settings that reproduce a preset’s media, quality and colour mode also use IJ Match. Other combinations, such as Standard glossy or Pro Platinum, use Gutenprint’s colour processing.
+
+After upgrading, reselect a glossy preset if your app remembers an older High or Vivid selection. For command-line jobs, use `APPrinterPreset=GlossyIJ` for ordinary glossy paper or `APPrinterPreset=Glossy2IJ` for Glossy II.
+
+**Other Photo Paper** remains available as a manual four-ink setting at 600 dpi. Matte paper, discs and plain paper retain their own modes without GY.
+
+### Printing a CD label
+
+Use **High Quality CD (120 mm)** on a model with Canon disc tray **G** and a 120 mm inkjet-printable disc. Choose **CD - 5 inch** if the app keeps its previous paper size. The preset uses the CD tray, **Printable Disc (Compatible)**, 600 dpi colour and single-sided printing. Mini and custom disc sizes do not produce the required tray G command in this driver.
+
+Centre your artwork on a square page. The driver masks the corners and the centre hole. **CD Hub Size → Normal** leaves an unprinted centre about 43 mm across. Choose **Print To Hub** only for discs coated down to a 16 mm centre. The outer print diameter is about 116 mm.
+
+**Wait for the printer’s load-disc prompt** before opening the inner cover and inserting tray G with the printable side facing up. Follow [Canon’s disc loading instructions](https://www.canon.com.au/support/sims-content?cid=11706EEA3E4545CD94B97E639249ACD2&ctype=ts&pid=267dd18e1503470ca3deafd430dde714). Physical alignment has not been verified.
+
 ## Ink levels
 
 In **Print Center**, select your printer and choose **Printer → Printer Info → Supply Levels**. The driver reports the printer’s estimates for all six tanks using the selected connection. To refresh the levels, run the command with `WiFi` or `USB` to select the queue. The status request uses zero sheets. [Apple’s Print Center guide](https://support.apple.com/en-gb/guide/mac-help/mchl33bd189d/mac)
@@ -47,6 +91,10 @@ If Print Center names the removed `CIJUSBClassDriver2.plugin` when a USB job sta
 ## Build and verification
 
 Run `./build-driver` on an Apple Silicon or Intel Mac with the Xcode Command Line Tools and `pkg-config` available, for example through `pkgconf`. The build fetches and checksums the source archives and writes an unsigned package for the build architecture to `.build/`. The [GitHub Actions workflow](.github/workflows/build-driver.yml) builds and checks each installer on a macOS 15 runner of the matching architecture and uploads it with a checksum and matching source archive.
+
+The build runs the [printing tests](printing/README.md) to check queue upgrades and render document, photo and disc presets offline through macOS CUPS. It checks the Canon output for resolution, media, tray, quality and ink channels. Two-page documents verify the default, single-sided overrides and both duplex binding directions. The build also verifies automatic IJ matching and decodes the ink data for a neutral ramp from black to white. These checks do not submit print jobs.
+
+The five-ink mode definitions follow the [MG6100 mode table in Canon’s Linux driver](https://github.com/teast/cnijfilter/blob/b347f02ae186c14f4abf5db9c1e84947156acca6/376/database/cnb_3760.tbl). The [Gutenprint patch](printing/gutenprint/gutenprint-mg6100-gray.patch) implements the grey channel independently. The build does not require or distribute Canon’s driver.
 
 The package uses the [original MG6150 artwork](assets/canon-mg6150.png) for the macOS printer icon and the AirScan scanner thumbnail. The build creates the required `.icns` sizes and scanner PNG from the same artwork.
 

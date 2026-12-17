@@ -1,6 +1,8 @@
 # License and third-party notices
 
-The [MIT license](LICENSE) covers the project's independent integration code, scripts, documentation, and artwork. The installer also aggregates separately licensed upstream components. The upstream notices and source headers govern those components and the resulting upstream binaries. The AirSane patches under `scanner/` are distributed with AirSane under GPL-3.0-or-later. The SANE patches follow the GPL-2.0-or-later license and SANE linking exception in the patched source. The Gutenprint patch under `printing/` is distributed with Gutenprint under GPL-2.0-or-later. [MIT license text](https://opensource.org/license/mit) · [GNU license compatibility guidance](https://www.gnu.org/licenses/gpl-faq.html#CompatibleLicenses)
+The [MIT license](LICENSE) covers the project's independent integration code, scripts, documentation, and artwork. The installer also aggregates separately licensed upstream components. The upstream notices and source headers govern those components and the resulting upstream binaries. The AirSane patches under `scanner/` are distributed with AirSane under GPL-3.0-or-later. The SANE patches follow the GPL-2.0-or-later license and SANE linking exception in the patched source. The Gutenprint patches and `mg6100-ij.h` under `printing/gutenprint/` are distributed with Gutenprint under GPL-2.0-or-later. [MIT license text](https://opensource.org/license/mit) · [GNU license compatibility guidance](https://www.gnu.org/licenses/gpl-faq.html#CompatibleLicenses)
+
+The [IJ Match ink measurements](printing/reference/README.md) were generated from synthetic test prints rendered offline. The installer includes no Canon executable, database or ICC profile.
 
 | Bundled software | Version | License terms |
 | --- | --- | --- |
