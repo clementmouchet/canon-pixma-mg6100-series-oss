@@ -6,23 +6,21 @@ family_model_pattern='^((Canon|PIXMA|PIXUS) )*MG61(00|10|20|30|40|50|70|80)( ser
 queue_prefix=Canon_MG6100_Series_OSS
 legacy_queue_prefix=Canon_MG6150_Native
 
-usage() {
-    cat <<'EOF'
-Usage: mg6100series-print-setup --wifi HOST [LPD_QUEUE]
-       mg6100series-print-setup --usb [USB_URI]
-       mg6100series-print-setup --discover-wifi
-       mg6100series-print-setup --discover-usb
-       mg6100series-print-setup --refresh-supplies [WiFi|USB]
-       mg6100series-print-setup --auto
+script_path=$(/bin/realpath "$0")
+script_dir=${script_path%/*}
+mg_locale_dir=$script_dir/localization
+if [[ ! -d $mg_locale_dir ]]; then
+    mg_locale_dir=$script_dir/../share/localization
+fi
+. "$mg_locale_dir/messages.sh"
 
-Add a local Canon PIXMA MG6100 series queue after installing the native driver.
-Wi-Fi uses LPD and defaults to the auto queue.
-Automatic setup adds a queue for each transport with exactly one matching device.
-EOF
+warn() {
+    printf 'mg6100series-print-setup: ' >&2
+    mg_message "$@" >&2
 }
 
 die() {
-    printf 'mg6100series-print-setup: %s\n' "$*" >&2
+    warn "$@"
     exit 1
 }
 
@@ -81,7 +79,7 @@ wifi_records() {
     case "$host" in
         '') return 0 ;;
         *$'\n'*)
-            printf 'mg6100series-print-setup: multiple Canon scanners found. Choose a printer in System Settings.\n' >&2
+            warn MultipleScanners
             return 0
             ;;
     esac
@@ -114,7 +112,7 @@ wifi_name_for_uri() {
 }
 
 check_driver() {
-    [[ -f $ppd && -x $filter ]] || die 'install the Canon PIXMA MG6100 Series OSS package first'
+    [[ -f $ppd && -x $filter ]] || die InstallFirst
 }
 
 add_queue() {
@@ -173,27 +171,27 @@ auto_add_queue() {
         return 0
     fi
     if ! record=$("$discover"); then
-        printf 'mg6100series-print-setup: %s discovery failed\n' "$transport" >&2
+        warn DiscoveryFailed "$transport"
         return 1
     fi
     case "$record" in
         '') return 0 ;;
         *$'\n'*)
-            printf 'mg6100series-print-setup: multiple %s printers found. Choose one in System Settings.\n' "$transport" >&2
+            warn MultiplePrinters "$transport"
             return 0
             ;;
     esac
     IFS=$'\t' read -r uri name <<<"$record"
     add_queue "$transport" "$uri" "$name" || return 1
-    printf 'Added %s.\n' "${name:-$fallback_name}"
+    mg_message AddedPrinter "${name:-$fallback_name}"
 }
 
 load_queues() {
     # Setup always configures this Mac's own print system.
-    export CUPS_SERVER=/var/run/cupsd LC_ALL=C
-    if ! queues=$(/usr/bin/lpstat -v 2>&1); then
+    export CUPS_SERVER=/var/run/cupsd
+    if ! queues=$(LC_ALL=C /usr/bin/lpstat -v 2>&1); then
         # CUPS can report an empty queue list as IPP client-error-not-found.
-        [[ $queues == 'lpstat: No destinations added.' ]] || die 'could not list the local print queues'
+        [[ $queues == 'lpstat: No destinations added.' ]] || die CannotListQueues
         queues=
     fi
 }
@@ -220,58 +218,58 @@ legacy_filter=/Library/Printers/CanonMG6150/bin/rastertogutenprint.5.3
 
 case "${1:-}" in
     --wifi)
-        [[ $# -ge 2 && $# -le 3 ]] || die 'use --wifi HOST [LPD_QUEUE]'
+        [[ $# -ge 2 && $# -le 3 ]] || die WifiUsage
         host=$2
         remote_queue=${3:-auto}
-        [[ $host =~ ^[[:alnum:]][[:alnum:].-]*$ ]] || die 'enter an IPv4 address or hostname'
-        [[ $remote_queue =~ ^[[:alnum:]_.-]+$ ]] || die 'invalid LPD queue name'
+        [[ $host =~ ^[[:alnum:]][[:alnum:].-]*$ ]] || die InvalidHost
+        [[ $remote_queue =~ ^[[:alnum:]_.-]+$ ]] || die InvalidQueue
         uri="lpd://$host/$remote_queue"
         transport=WiFi
         ;;
     --usb)
-        [[ $# -le 2 ]] || die 'use --usb [USB_URI]'
+        [[ $# -le 2 ]] || die UsbUsage
         uri=${2:-}
         if [[ -z $uri ]]; then
             uri=$(usb_devices)
-            [[ -n $uri ]] || die 'no Canon MG6100 series USB printer found'
-            [[ $uri != *$'\n'* ]] || die 'multiple printers found. Run --discover-usb and pass a URI'
+            [[ -n $uri ]] || die NoUsbPrinter
+            [[ $uri != *$'\n'* ]] || die MultipleUsbPrinters
         fi
         case "$uri" in
             usb://*) ;;
-            *) die 'use a usb:// URI reported by --discover-usb' ;;
+            *) die InvalidUsbUri ;;
         esac
         transport=USB
         ;;
     --discover-usb)
-        [[ $# -eq 1 ]] || die 'use --discover-usb by itself'
+        [[ $# -eq 1 ]] || die UseAlone --discover-usb
         usb_devices
         exit 0
         ;;
     --discover-wifi)
-        [[ $# -eq 1 ]] || die 'use --discover-wifi by itself'
+        [[ $# -eq 1 ]] || die UseAlone --discover-wifi
         wifi_devices
         exit 0
         ;;
     --refresh-supplies)
-        [[ $# -le 2 && ${2:-WiFi} =~ ^(WiFi|USB)$ ]] || die 'use --refresh-supplies [WiFi|USB]'
+        [[ $# -le 2 && ${2:-WiFi} =~ ^(WiFi|USB)$ ]] || die RefreshUsage
         load_queues
         if [[ $# -eq 2 ]]; then
-            queue=$(native_queue_for_transport "$2") || die "no native $2 print queue found"
+            queue=$(native_queue_for_transport "$2") || die NoTransportQueue "$2"
         else
-            queue=$(native_queue_for_transport WiFi || native_queue_for_transport USB) || die 'no native print queue found'
+            queue=$(native_queue_for_transport WiFi || native_queue_for_transport USB) || die NoQueue
         fi
         printf '#CUPS-COMMAND\nReportLevels\n' | /usr/bin/lp -d "$queue" \
-            -o document-format=application/vnd.cups-command -t 'Update Canon ink levels'
+            -o document-format=application/vnd.cups-command -t "$(mg_message RefreshTitle)"
         exit 0
         ;;
     --auto)
-        [[ $# -eq 1 ]] || die 'use --auto by itself'
+        [[ $# -eq 1 ]] || die UseAlone --auto
         check_driver
         auto_setup
         exit 0
         ;;
-    -h|--help|'') usage; exit 0 ;;
-    *) die 'run mg6100series-print-setup --help for supported options' ;;
+    -h|--help|'') mg_message PrintHelp; exit 0 ;;
+    *) die PrintOptions ;;
 esac
 
 check_driver
@@ -284,7 +282,7 @@ if existing=$(native_queue_for_transport "$transport"); then
     queue=$existing
 else
     if /usr/bin/grep -qi "^device for $queue:" <<<"$queues"; then
-        die "the name $queue is already in use by a different queue"
+        die QueueInUse "$queue"
     fi
     name=
     if [[ $transport == WiFi ]]; then

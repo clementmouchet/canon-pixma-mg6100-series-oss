@@ -21,6 +21,8 @@ const ageDrawing = drawing.querySelector("[data-age-drawing]");
 const digitGroup = drawing.querySelector("[data-age-digits]");
 const unit = drawing.querySelector("[data-age-unit]");
 const toggle = document.querySelector("[data-drawing-toggle]");
+const stopText = toggle.textContent;
+const stopLabel = toggle.getAttribute("aria-label");
 const digitStride = 42;
 const unitOffset = ageLabel.length * digitStride + 10;
 const svgNamespace = ageDrawing.namespaceURI;
@@ -34,7 +36,6 @@ digitGroup.replaceChildren(...[...ageLabel].flatMap((digit, index) => digits[Num
   path.setAttribute("transform", `translate(${index * digitStride})`);
   return path;
 })));
-ageDrawing.setAttribute("transform", `translate(${(640 - unitOffset - 143) / 2} 296) skewX(-4)`);
 unit.setAttribute("transform", `translate(${unitOffset})`);
 
 let playing = true;
@@ -84,8 +85,8 @@ function syncDrawing() {
 
 toggle.addEventListener("click", () => {
   playing = !playing;
-  toggle.textContent = playing ? "Stop" : "Play";
-  toggle.setAttribute("aria-label", playing ? "Stop printer animation" : "Play printer animation");
+  toggle.textContent = playing ? stopText : toggle.dataset.play;
+  toggle.setAttribute("aria-label", playing ? stopLabel : toggle.dataset.playLabel);
   syncDrawing();
 });
 reducedMotion.addEventListener("change", syncDrawing);

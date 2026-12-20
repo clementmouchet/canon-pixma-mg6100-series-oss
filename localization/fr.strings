@@ -1,0 +1,78 @@
+/* Configuration de l’imprimante. */
+"PrintHelp" = "Utilisation : mg6100series-print-setup --wifi HÔTE [FILE_LPD]\n              mg6100series-print-setup --usb [URI_USB]\n              mg6100series-print-setup --discover-wifi\n              mg6100series-print-setup --discover-usb\n              mg6100series-print-setup --refresh-supplies [WiFi|USB]\n              mg6100series-print-setup --auto\n\nAjoute une file d’impression locale pour la série Canon PIXMA MG6100 après l’installation du pilote natif.\nEn Wi-Fi, le pilote utilise le protocole LPD et la file « auto » par défaut.\nLa configuration automatique ajoute une file pour chaque type de connexion où un seul appareil compatible est détecté.";
+"MultipleScanners" = "plusieurs scanners Canon détectés. Choisissez une imprimante dans Réglages Système.";
+"InstallFirst" = "installez d’abord le paquet Canon PIXMA MG6100 Series OSS";
+"DiscoveryFailed" = "échec de la détection des imprimantes en %s";
+"MultiplePrinters" = "plusieurs imprimantes %s détectées. Choisissez-en une dans Réglages Système.";
+"AddedPrinter" = "Imprimante ajoutée : %s.";
+"CannotListQueues" = "impossible d’afficher la liste des files d’impression locales";
+"WifiUsage" = "utilisez --wifi HÔTE [FILE_LPD]";
+"InvalidHost" = "saisissez une adresse IPv4 ou un nom d’hôte";
+"InvalidQueue" = "nom de file LPD incorrect";
+"UsbUsage" = "utilisez --usb [URI_USB]";
+"NoUsbPrinter" = "aucune imprimante USB de la série Canon MG6100 détectée";
+"MultipleUsbPrinters" = "plusieurs imprimantes détectées. Exécutez --discover-usb et indiquez un URI";
+"InvalidUsbUri" = "utilisez un URI usb:// fourni par --discover-usb";
+"UseAlone" = "utilisez %s sans autre argument";
+"RefreshUsage" = "utilisez --refresh-supplies [WiFi|USB]";
+"NoTransportQueue" = "aucune file d’impression native %s trouvée";
+"NoQueue" = "aucune file d’impression native trouvée";
+"RefreshTitle" = "Actualiser les niveaux d’encre Canon";
+"PrintOptions" = "exécutez mg6100series-print-setup --help pour afficher les options disponibles";
+"QueueInUse" = "le nom %s est déjà utilisé par une autre file d’impression";
+
+/* Numérisation. */
+"ScanHelp" = "Utilisation : mg6100series-scan [--usb | --host IPV4] --list\n              mg6100series-scan [--usb | --host IPV4] [--device ID] [--dpi PPP]\n                               [--mode color|gray] FICHIER\n\nNumérise une page placée sur la vitre d’un appareil de la série Canon PIXMA MG6100.\nSans --usb ni --host, la recherche porte sur les scanners USB et réseau.\nLe nom du FICHIER doit se terminer par .png, .tif, .tiff, .jpg ou .jpeg.\nPar défaut, la numérisation se fait en couleur à 300 ppp. Les fichiers existants sont conservés.";
+"OneTransport" = "choisissez soit --usb, soit --host";
+"HostRequired" = "indiquez l’adresse IPv4 de l’imprimante après --host";
+"DeviceRequired" = "indiquez un identifiant fourni par --list après --device";
+"DpiRequired" = "indiquez une valeur après --dpi";
+"InvalidMode" = "indiquez color ou gray après --mode";
+"UnknownOption" = "option inconnue %s. Exécutez mg6100series-scan --help";
+"InvalidDpi" = "la valeur de --dpi doit être 75, 150, 300, 600, 1200 ou 2400";
+"InvalidIPv4" = "saisissez l’adresse IPv4 de l’imprimante en notation décimale pointée";
+"InvalidOctet" = "saisissez une adresse IPv4 dont chaque octet est compris entre 0 et 255";
+"ListUsage" = "utilisez --list sans chemin de sortie ni option --device";
+"OutputRequired" = "indiquez un seul fichier de destination ou utilisez --list";
+"InvalidExtension" = "choisissez un nom de fichier se terminant par .png, .tif, .tiff, .jpg ou .jpeg";
+"MissingDirectory" = "le dossier de destination n’existe pas : %s";
+"FileExists" = "le fichier de destination existe déjà : %s";
+"InstallScanner" = "installez le paquet Canon PIXMA MG6100 Series OSS ou exécutez brew install sane-backends";
+"ScanDiscoveryFailed" = "échec de la détection des scanners par SANE";
+"UnknownScanner" = "aucun scanner ne correspond à cet identifiant : %s";
+"NoScanner" = "aucun scanner de la série MG6100 détecté. Indiquez son adresse IPv4 avec --host ou connectez-le en USB";
+"NoUsbScanner" = "aucun scanner de la série MG6100 détecté en USB. Vérifiez le câble et l’alimentation de l’imprimante";
+"NoNetworkScanner" = "aucun scanner de la série MG6100 détecté à l’adresse %s via BJNP (port 8612)";
+"SelectScanner" = "plusieurs scanners MG6100 détectés. Exécutez --list, puis choisissez un scanner avec --device ID";
+"ScanFailed" = "échec de la numérisation";
+"EmptyImage" = "le scanner a renvoyé une image vide";
+"SaveFailed" = "impossible d’enregistrer %s";
+"Saved" = "Fichier enregistré : %s";
+
+/* Installation. */
+"UnloadFailed" = "Impossible de décharger l’ancien service %s.";
+"UpgradeFailed" = "Impossible de mettre à jour les chemins du pilote pour certaines files d’impression natives.";
+"SetupFailed" = "La configuration automatique de l’imprimante n’a pas abouti. Vérifiez l’imprimante dans Imprimantes et scanners.";
+
+/* Utilitaires du scanner. */
+"ServiceHelp" = "Utilisation : mg6100series-scan-service [CHEMIN_ABSOLU_DU_PILOTE [PORT]]";
+"PairHelp" = "Utilisation : mg6100series-pair-scanner WiFi|USB [FILE]\n              mg6100series-pair-scanner --discover WiFi|USB\n              mg6100series-pair-scanner --apply-icons | --apply-branding | --apply-names | --sync-queues";
+"WorkDirectoryFailed" = "impossible de créer un dossier de travail privé";
+"StageFailed" = "impossible de préparer le fichier PPD mis à jour";
+"QueueChanged" = "la file d’impression a changé pendant la mise à jour de son fichier PPD";
+"UnreadableProfile" = "aucun fichier PPD MG6100 Series OSS lisible pour cette file d’impression";
+"UnsafeIcon" = "l’icône de l’imprimante est absente ou ses autorisations sont trop permissives";
+"MissingMetadata" = "des métadonnées requises sont absentes du profil du pilote installé";
+"InvalidSettings" = "réglages d’impression non reconnus dans %@";
+"WrongTransport" = "la file d’impression indiquée n’utilise pas le type de connexion Canon demandé";
+"NameUpdateFailed" = "impossible de mettre à jour le nom affiché pour %@%@";
+
+/* Niveaux d’encre. */
+"InkTimeout" = "Le délai de consultation des niveaux d’encre Canon a expiré.";
+"SocketFailed" = "Impossible d’activer le socket du service d’encre Canon";
+"SocketCount" = "Le service d’encre Canon attend un seul socket de launchd.";
+"InkJobRequired" = "La consultation des niveaux d’encre Canon nécessite une commande CUPS ReportLevels.";
+"InkFileFailed" = "Impossible d’ouvrir le fichier de commandes des niveaux d’encre Canon.";
+"InkCommand" = "Le filtre des niveaux d’encre Canon accepte la commande ReportLevels.";
+"InkTransport" = "Pour consulter les niveaux d’encre Canon, utilisez une file USB ou une file LPD en Wi-Fi.";
+"InkUnavailable" = "L’imprimante Canon n’a fourni aucune donnée exploitable sur les niveaux d’encre.";

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>Canon PIXMA MG6100 Series OSS</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; font-size: 13px; }
+        h2 { font-size: 16px; margin: 16px 0 4px; }
+        p { margin: 0 0 8px; }
+        ul { margin: 0 0 8px; padding-left: 20px; }
+        li { margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+    <p>Ce pilote communautaire permet de continuer à utiliser les imprimantes multifonctions
+        Canon PIXMA de la série MG6100 avec la boîte de dialogue d’impression de macOS,
+        Transfert d’images et Aperçu. Le paquet contient les moteurs natifs d’impression et de
+        numérisation, la définition de l’imprimante et le service local de numérisation.
+        Les versions pour Mac avec puce Apple (arm64) et pour Mac Intel (x86_64) nécessitent
+        macOS 15 Sequoia ou une version ultérieure.</p>
+
+    <h2>Imprimantes compatibles</h2>
+    <p>MG6100, MG6110, MG6120, PIXUS MG6130, MG6140, MG6150, MG6170, MG6180.</p>
+
+    <h2>Connexion</h2>
+    <ul>
+        <li><strong>Wi-Fi.</strong> Connectez le Mac et l’imprimante au même réseau.
+            L’impression utilise le protocole LPD et la numérisation, le protocole BJNP de Canon.
+            Pour configurer l’imprimante manuellement, choisissez Line Printer Daemon (LPD),
+            saisissez l’adresse de l’imprimante et indiquez <code>auto</code> dans le champ
+            « File d’attente ».</li>
+        <li><strong>USB.</strong> Allumez l’imprimante et reliez-la au Mac avec un câble USB
+            permettant le transfert de données. macOS gère l’impression et le pilote SANE PIXMA
+            fourni prend en charge la numérisation.</li>
+    </ul>
+    <p>Si le programme d’installation détecte l’imprimante et le scanner, il tente de les regrouper
+        dans « Imprimantes et scanners ». Pour ajouter l’imprimante manuellement, choisissez
+        <strong>Utiliser → Sélectionner le logiciel</strong>, puis <strong>Canon PIXMA MG6100 Series OSS</strong>.
+        Après la configuration, le nom de l’imprimante se termine par <strong>(WiFi)</strong>
+        ou <strong>(USB)</strong>. Ouvrez le scanner depuis la fiche de l’imprimante ou utilisez
+        Transfert d’images ou Aperçu. Le Centre d’impression permet de consulter les niveaux
+        d’encre en Wi-Fi ou en USB.</p>
+
+    <h2>Préréglages d’impression</h2>
+    <p>IJ Match applique automatiquement les quantités d’encre mesurées pour chaque préréglage
+        de document, de photo ou de disque imprimable. L’impression recto verso en niveaux de gris
+        utilise aussi des encres de couleur.</p>
+    <p>Par défaut, les documents sur papier ordinaire s’impriment en recto verso avec reliure
+        sur le bord long. Pour imprimer à 600 ppp, choisissez <strong>Document - Couleur</strong>
+        ou <strong>Document - Niveaux de gris</strong> en mode <strong>recto seul</strong>
+        ou <strong>recto verso</strong>.</p>
+    <p>Pour les brouillons, choisissez <strong>Noir et blanc rapide</strong>. Ce préréglage
+        imprime au recto uniquement, à 300 ppp sur papier ordinaire, avec la seule encre noire.</p>
+    <p>Pour les PDF et autres documents sur papier brillant, choisissez
+        <strong>Document - Brillant haute qualité (IJ Match)</strong> ou, pour le papier
+        Canon Photo Paper Plus Glossy II, <strong>Document - Brillant II haute qualité (IJ Match)</strong>.
+        Ces deux préréglages utilisent cinq encres et impriment en recto seul à 600 ppp
+        depuis le bac arrière.</p>
+    <p>Chargez le papier photo dans le bac arrière, face imprimable vers le haut, puis sélectionnez
+        le format de la feuille. Les préréglages photo impriment en recto seul à 600 ppp.
+        Choisissez <strong>Photo brillante - Haute qualité (IJ Match)</strong> pour le papier
+        brillant ordinaire ou <strong>Brillant II - Haute qualité (IJ Match)</strong> pour le
+        papier Canon Photo Paper Plus Glossy II. Pour le papier mat, choisissez
+        <strong>Photo mate - Haute qualité</strong>.</p>
+    <p>Pour imprimer des photos sur papier brillant avec les seules cartouches de noir photo
+        (petite cartouche BK) et de gris (GY), choisissez <strong>Photo noir et blanc - Haute qualité</strong>.
+        Les tirages peuvent paraître plus clairs qu’avec le mode niveaux de gris de Canon,
+        qui utilise aussi des encres de couleur. Après une mise à jour, sélectionnez à nouveau
+        le préréglage pour actualiser les réglages enregistrés par votre application.</p>
+    <p>Pour un disque de 120 mm imprimable par jet d’encre, choisissez <strong>CD haute qualité (120 mm)</strong>
+        et vérifiez que le format de papier est <strong>CD - 5 pouces</strong>. Attendez que
+        l’imprimante vous demande de charger le disque avant d’insérer le plateau G, face
+        imprimable du disque vers le haut.</p>
+
+    <h2>Logiciels inclus et code source</h2>
+    <ul>
+        <li><strong>Gutenprint 5.3.5</strong> convertit les tâches d’impression de macOS au
+            format matriciel de l’imprimante Canon. <a href="https://sourceforge.net/projects/gimp-print/files/gutenprint-5.3/5.3.5/">Code source de Gutenprint</a></li>
+        <li><strong>SANE Backends 1.4.0</strong> fournit le pilote de numérisation PIXMA et
+            l’utilitaire de diagnostic <code>scanimage</code>. <a href="https://gitlab.com/sane-project/backends/-/tree/1.4.0">Code source de SANE</a></li>
+        <li><strong>AirSane 0.4.16</strong> présente le scanner à macOS comme un appareil
+            AirScan sur l’interface de bouclage de ce Mac. <a href="https://github.com/SimulPiscator/AirSane/tree/v0.4.16">Code source d’AirSane</a></li>
+        <li><strong>libusb 1.0.30</strong> gère l’accès au scanner en USB.
+            <a href="https://github.com/libusb/libusb/tree/v1.0.30">Code source de libusb</a></li>
+        <li><strong>libjpeg-turbo 3.2.1</strong> encode les images numérisées au format JPEG.
+            <a href="https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.1">Code source de libjpeg-turbo</a></li>
+        <li><strong>libpng 1.6.59</strong> encode les images numérisées au format PNG.
+            <a href="https://github.com/pnggroup/libpng/tree/v1.6.59">Code source de libpng</a></li>
+    </ul>
+    <p>Le projet fournit sous licence MIT les outils de configuration de l’imprimante,
+        de jumelage du scanner, de supervision des services en arrière-plan et de suivi des
+        niveaux d’encre, ainsi que les illustrations. Il utilise le système d’impression CUPS
+        de macOS. Les licences et mentions légales des composants tiers sont installées dans
+        <code>/Library/Printers/CanonMG6100Series/share/</code>. L’archive <code>-Source.tar.gz</code>
+        qui accompagne chaque programme d’installation contient les archives des composants,
+        les correctifs et les scripts de compilation.</p>
+</body>
+</html>

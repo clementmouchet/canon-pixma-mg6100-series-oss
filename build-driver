@@ -8,7 +8,7 @@ project_dir=$PWD
 work_dir=$project_dir/.build
 prefix=/Library/Printers/CanonMG6100Series
 package_id=io.github.clementmouchet.mg6100series-oss.driver
-version=5.3.5.28
+version=5.3.5.29
 
 mkdir -p "$work_dir"
 stage=$(mktemp -d "$work_dir/driver-product.XXXXXXXX")
@@ -22,18 +22,21 @@ mkdir -p "$driver_root" "$catalog_root" "$service_root"
 ./build-scan-driver "$driver_root"
 install -m 644 LICENSE THIRD-PARTY-NOTICES.md "$driver_root/share/licenses/"
 
+mkdir -p "$driver_root/share/localization"
+install -m 644 localization/*.strings localization/messages.sh "$driver_root/share/localization/"
 install -m 755 mg6100series-print-setup "$driver_root/bin/mg6100series-print-setup"
 "$compiler" -arch "$architecture" -fobjc-arc -O2 -Werror=unguarded-availability \
     -Wall -Wextra -Wno-unused-parameter -framework Foundation -framework IOKit \
-    scan-service/scan-service.m -o "$driver_root/bin/mg6100series-scan-service"
+    scan-service/scan-service.m localization/messages.m -o "$driver_root/bin/mg6100series-scan-service"
 "$compiler" -arch "$architecture" -fobjc-arc -O2 -Werror=unguarded-availability \
     -Wall -Wextra -Wno-unused-parameter -framework Foundation \
-    mg6100series-pair-scanner.m -lcups -o "$driver_root/bin/mg6100series-pair-scanner"
-"$compiler" -arch "$architecture" -O2 -Wall -Wextra -Werror=unguarded-availability \
-    printing/services/ink-levels.c -lcups -o "$driver_root/bin/mg6100series-ink-levels"
+    mg6100series-pair-scanner.m localization/messages.m -lcups -o "$driver_root/bin/mg6100series-pair-scanner"
+"$compiler" -arch "$architecture" -fobjc-arc -O2 -Wall -Wextra -Werror=unguarded-availability \
+    printing/services/ink-levels.c localization/messages.m -framework Foundation -lcups -o "$driver_root/bin/mg6100series-ink-levels"
 for binary in mg6100series-scan-service mg6100series-pair-scanner mg6100series-ink-levels; do
     codesign --force --sign - "$driver_root/bin/$binary"
 done
+python3 localization/test-messages.py "$driver_root"
 
 ppd=$driver_root/Canon-MG6100-Series-OSS.ppd
 iconset=$stage/Canon-MG6100-Series.iconset

@@ -6,6 +6,8 @@ if [ "$3" != / ]; then
 fi
 
 driver_dir=/Library/Printers/CanonMG6100Series
+mg_locale_dir=$driver_dir/share/localization
+. "$mg_locale_dir/messages.sh"
 service_id=io.github.clementmouchet.mg6100series-oss.driver
 legacy_id=org.mg6150.native
 daemon_dir=/Library/LaunchDaemons
@@ -19,7 +21,7 @@ unload() {
     remaining=10
     while /bin/launchctl print "$target" >/dev/null 2>&1; do
         if [ "$remaining" -eq 0 ]; then
-            echo "Could not unload the previous service $1." >&2
+            mg_message UnloadFailed "$1" >&2
             return 1
         fi
         /bin/sleep 1
@@ -50,11 +52,11 @@ if "$driver_dir/bin/mg6100series-pair-scanner" --apply-branding; then
         /bin/rm -f "$legacy_catalog"
     fi
 else
-    echo 'One or more native queues could not be updated with the new driver paths.' >&2
+    mg_message UpgradeFailed >&2
 fi
 
 if ! "$driver_dir/bin/mg6100series-print-setup" --auto; then
-    echo 'Automatic printer setup did not finish. Check the printer in Printers & Scanners.' >&2
+    mg_message SetupFailed >&2
 fi
 
 /bin/launchctl bootstrap system "$daemon_dir/$service_id.queue-names.plist"

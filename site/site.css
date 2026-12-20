@@ -157,7 +157,7 @@ h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
 }
 .showcase-tabs {
   display: grid;
-  grid-template-columns: minmax(0, 1.9fr) repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1.9fr repeat(3, 1fr);
   gap: 0.18rem;
   margin-bottom: 0.75rem;
   padding: 0.22rem;
@@ -209,8 +209,14 @@ h1, h2, h3 { line-height: 1.12; text-wrap: balance; }
 .ink-outline { stroke: var(--text); stroke-width: 3.5; }
 .ink-detail { stroke: var(--muted); stroke-width: 2.4; }
 .ink-paper, .ink-accent { stroke: var(--accent); stroke-width: 2.5; }
-.ink-age { stroke: var(--accent); stroke-width: 5.2; }
+.ink-age {
+  stroke: var(--accent);
+  stroke-width: 5.2;
+  transform-box: fill-box;
+  transform: translate(calc(320px - 50%), 296px) skewX(-4deg);
+}
 .ink-years { stroke-width: 3.8; }
+.ink-years text { stroke: none; fill: var(--accent); font-size: 42px; }
 .drawing-caption { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.45rem 0.75rem; }
 .drawing-caption p { align-self: center; }
 .drawing-toggle {

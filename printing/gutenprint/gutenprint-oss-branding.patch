@@ -19,7 +19,7 @@
 +  {
 +    if (!driver_version->value || strcmp(driver_version->value, version_id) != 0)
 +    {
-+      fprintf(stderr, "ERROR: The PPD driver version is incompatible with Gutenprint %s.\n",
++      stp_i18n_printf(po, _("ERROR: The PPD driver version is incompatible with Gutenprint %s.\n"),
 +              version_id);
 +      ppdClose(ppd);
 +      return (1);

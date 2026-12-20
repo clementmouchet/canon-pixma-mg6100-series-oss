@@ -1,5 +1,7 @@
 # Command-line diagnostics for the scanner
 
+[Français](scanning.fr.md)
+
 Use the [combined driver and Image Capture](image-capture.md) for regular scanning. The tools below exercise SANE directly during development or troubleshooting.
 
 The command uses `scanimage` from the installed package or the architecture-specific build under `.build/scanner-build/`. It can also use Homebrew's `sane-backends` or a `scanimage` on your `PATH`. SANE identifies the MG6150 as part of the MG6100 series and documents USB scanning up to 2400 dpi. [SANE device list](https://www.sane-project.org/sane-mfgs.html)

@@ -1,0 +1,78 @@
+/* Printer setup. Keep options, transport IDs, protocols and queue names unchanged. */
+"PrintHelp" = "Usage: mg6100series-print-setup --wifi HOST [LPD_QUEUE]\n       mg6100series-print-setup --usb [USB_URI]\n       mg6100series-print-setup --discover-wifi\n       mg6100series-print-setup --discover-usb\n       mg6100series-print-setup --refresh-supplies [WiFi|USB]\n       mg6100series-print-setup --auto\n\nAdd a local Canon PIXMA MG6100 series queue after installing the native driver.\nWi-Fi uses LPD and defaults to the auto queue.\nAutomatic setup adds a queue for each transport with exactly one matching device.";
+"MultipleScanners" = "multiple Canon scanners found. Choose a printer in System Settings.";
+"InstallFirst" = "install the Canon PIXMA MG6100 Series OSS package first";
+"DiscoveryFailed" = "%s discovery failed";
+"MultiplePrinters" = "multiple %s printers found. Choose one in System Settings.";
+"AddedPrinter" = "Added %s.";
+"CannotListQueues" = "could not list the local print queues";
+"WifiUsage" = "use --wifi HOST [LPD_QUEUE]";
+"InvalidHost" = "enter an IPv4 address or hostname";
+"InvalidQueue" = "invalid LPD queue name";
+"UsbUsage" = "use --usb [USB_URI]";
+"NoUsbPrinter" = "no Canon MG6100 series USB printer found";
+"MultipleUsbPrinters" = "multiple printers found. Run --discover-usb and pass a URI";
+"InvalidUsbUri" = "use a usb:// URI reported by --discover-usb";
+"UseAlone" = "use %s by itself";
+"RefreshUsage" = "use --refresh-supplies [WiFi|USB]";
+"NoTransportQueue" = "no native %s print queue found";
+"NoQueue" = "no native print queue found";
+"RefreshTitle" = "Update Canon ink levels";
+"PrintOptions" = "run mg6100series-print-setup --help for supported options";
+"QueueInUse" = "the name %s is already in use by a different queue";
+
+/* Scanning. --mode values are command arguments, even in translated help. */
+"ScanHelp" = "Usage: mg6100series-scan [--usb | --host IPV4] --list\n       mg6100series-scan [--usb | --host IPV4] [--device ID] [--dpi DPI]\n                        [--mode color|gray] OUTPUT\n\nScan one page from the Canon PIXMA MG6100 series flatbed.\nWithout --usb or --host, discover both USB and network scanners.\nOUTPUT must end with .png, .tif, .tiff, .jpg, or .jpeg.\nThe default is color at 300 dpi. Existing files are preserved.";
+"OneTransport" = "choose one of --usb and --host";
+"HostRequired" = "--host requires the printer’s IPv4 address";
+"DeviceRequired" = "--device requires an ID from --list";
+"DpiRequired" = "--dpi requires a value";
+"InvalidMode" = "--mode requires color or gray";
+"UnknownOption" = "unknown option %s. Run mg6100series-scan --help";
+"InvalidDpi" = "--dpi must be 75, 150, 300, 600, 1200, or 2400";
+"InvalidIPv4" = "enter the printer’s IPv4 address in dotted decimal";
+"InvalidOctet" = "enter an IPv4 address with octets between 0 and 255";
+"ListUsage" = "use --list without an output path or --device";
+"OutputRequired" = "supply one output path or use --list";
+"InvalidExtension" = "use a .png, .tif, .tiff, .jpg, or .jpeg output path";
+"MissingDirectory" = "output directory does not exist: %s";
+"FileExists" = "output already exists: %s";
+"InstallScanner" = "install the Canon PIXMA MG6100 Series OSS package or run brew install sane-backends";
+"ScanDiscoveryFailed" = "SANE scanner discovery failed";
+"UnknownScanner" = "scanner ID was not found: %s";
+"NoScanner" = "no MG6100 series scanner found. Try --host with its IPv4 address or connect by USB";
+"NoUsbScanner" = "no MG6100 series scanner found on USB. Check the cable and printer power";
+"NoNetworkScanner" = "no MG6100 series scanner detected at %s via BJNP (port 8612)";
+"SelectScanner" = "multiple MG6100 scanners found. Run --list and select one with --device ID";
+"ScanFailed" = "scan failed";
+"EmptyImage" = "scanner returned an empty image";
+"SaveFailed" = "could not save %s";
+"Saved" = "Saved %s";
+
+/* Installer diagnostics. */
+"UnloadFailed" = "Could not unload the previous service %s.";
+"UpgradeFailed" = "One or more native queues could not be updated with the new driver paths.";
+"SetupFailed" = "Automatic printer setup did not finish. Check the printer in Printers & Scanners.";
+
+/* Native scanner helpers. */
+"ServiceHelp" = "Usage: mg6100series-scan-service [ABSOLUTE_DRIVER_DIRECTORY [PORT]]";
+"PairHelp" = "Usage: mg6100series-pair-scanner WiFi|USB [QUEUE]\n       mg6100series-pair-scanner --discover WiFi|USB\n       mg6100series-pair-scanner --apply-icons | --apply-branding | --apply-names | --sync-queues";
+"WorkDirectoryFailed" = "could not create a private working directory";
+"StageFailed" = "could not stage the updated PPD";
+"QueueChanged" = "the queue changed while updating its PPD";
+"UnreadableProfile" = "the queue has no readable MG6100 Series OSS PPD";
+"UnsafeIcon" = "the bundled printer icon is missing or has unsafe permissions";
+"MissingMetadata" = "the installed driver profile is missing required metadata";
+"InvalidSettings" = "unrecognized print settings in %@";
+"WrongTransport" = "the named queue does not use the requested Canon transport";
+"NameUpdateFailed" = "could not update the display name for %@%@";
+
+/* CUPS ink filter. Severity prefixes and protocol tokens are emitted separately. */
+"InkTimeout" = "Canon ink level query timed out.";
+"SocketFailed" = "Could not activate the Canon ink socket";
+"SocketCount" = "Expected one Canon ink socket from launchd.";
+"InkJobRequired" = "Canon ink levels expects a CUPS ReportLevels command job.";
+"InkFileFailed" = "Could not open Canon ink level command file.";
+"InkCommand" = "Canon ink level filter supports ReportLevels.";
+"InkTransport" = "Canon ink levels require a USB or Wi-Fi LPD queue.";
+"InkUnavailable" = "No usable ink level report from the Canon printer.";

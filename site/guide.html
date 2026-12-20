@@ -1,119 +1,122 @@
 <!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Install the Canon PIXMA MG6100 Series OSS driver, remove older Canon drivers, and set up printing and scanning on macOS.">
-  <title>Installation guide · Canon PIXMA MG6100 Series OSS</title>
+  <meta name="description" content="${guide_description}">
+  <title>${guide_title}</title>
   <link rel="icon" type="image/png" href="assets/printer.png">
   <link rel="stylesheet" href="site.css">
+  ${alternates}
+  <script src="language.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">${skip_link}</a>
   <header class="topbar">
     <div class="shell nav-inner">
-      <a class="brand" href="./">
+      <a class="brand" href="index${suffix}.html">
         <img src="assets/printer.png" width="38" height="38" alt="">
         <span>PIXMA MG6100 OSS</span>
       </a>
-      <nav aria-label="Main navigation">
-        <a href="./#features">Features</a>
-        <a href="./#projects">Open source</a>
-        <a href="guide.html" aria-current="page">Install guide</a>
+      <nav aria-label="${navigation}">
+        <a href="index${suffix}.html#features">${features}</a>
+        <a href="index${suffix}.html#projects">${open_source}</a>
+        <a href="guide${suffix}.html" aria-current="page">${install_guide}</a>
         <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss">GitHub</a>
+        ${languages}
       </nav>
     </div>
   </header>
 
   <main class="shell guide" id="main" tabindex="-1">
     <div class="guide-intro">
-      <h1>Installation guide</h1>
-      <p>Set up your PIXMA for printing and scanning over Wi-Fi or USB on macOS 15 Sequoia and later.</p>
+      <h1>${guide_heading}</h1>
+      <p>${guide_intro}</p>
     </div>
     <div class="guide-layout">
-      <nav class="guide-nav" aria-label="Installation topics">
-        <a href="#download">Download</a>
-        <a href="#remove-legacy-drivers">Remove old Canon drivers</a>
-        <a href="#connect">Install and connect</a>
-        <a href="#troubleshooting">Print, scan, and troubleshoot</a>
+      <nav class="guide-nav" aria-label="${topics}">
+        <a href="#download">${download}</a>
+        <a href="#remove-legacy-drivers">${remove_canon}</a>
+        <a href="#connect">${install}</a>
+        <a href="#troubleshooting">${troubleshooting}</a>
       </nav>
 
       <div class="guide-content">
         <section id="download">
-          <h2>Download the installer</h2>
-          <p>Open <strong>Apple menu → About This Mac</strong> to check your Mac’s chip or processor. The driver is built separately for Apple Silicon and Intel.</p>
+          <h2>${download_heading}</h2>
+          <p>${check_chip_html}</p>
           <ol>
-            <li>Sign in to GitHub and open the latest successful <strong>Build macOS driver</strong> run on <code>main</code>.</li>
-            <li>In <strong>Artifacts</strong>, select <code>macos-arm64-driver</code> for Apple Silicon or <code>macos-x86_64-driver</code> for Intel. <a href="https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts">GitHub’s artifact download guide</a></li>
-            <li>Unzip the artifact. Open <code>Canon-PIXMA-MG6100-Series-OSS-arm64.pkg</code> or <code>Canon-PIXMA-MG6100-Series-OSS-x86_64.pkg</code> after completing the cleanup below if you previously installed Canon’s drivers.</li>
+            <li>${open_build_html}</li>
+            <li>${artifacts_html} <a href="${github_docs}actions/how-tos/manage-workflow-runs/download-workflow-artifacts">${artifacts_link}</a></li>
+            <li>${unzip_html}</li>
           </ol>
-          <p><a class="button primary" href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/actions/workflows/build-driver.yml">View installer builds</a></p>
-          <p>Each artifact includes the package, its matching <code>-Source.tar.gz</code>, and <code>SHA256SUMS.txt</code>. Run this command in Terminal from the extracted folder to verify both files.</p>
+          <p><a class="button primary" href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/actions/workflows/build-driver.yml">${view_builds}</a></p>
+          <p>${checksum_html}</p>
           <pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>
         </section>
 
         <section id="remove-legacy-drivers">
-          <h2>Remove old Canon drivers</h2>
-          <p>If this Mac had Canon’s proprietary printer or scanner software installed, quit printing and scanning apps and unplug the printer’s USB cable before cleaning up.</p>
+          <h2>${remove_canon}</h2>
+          <p>${before_cleanup}</p>
           <ol>
-            <li>Open <strong>System Settings → Printers &amp; Scanners</strong>. Select the entry using the old Canon IJ driver and choose <strong>Remove Printer</strong>. Repeat for any old scanner entry for the same device. <a href="https://support.apple.com/en-gb/guide/mac-help/mchlf2272230/mac">Apple’s printer removal guide</a></li>
-            <li>Run the uninstaller for the matching Canon software if it was supplied. Check the original installer and the <strong>Canon Utilities</strong> folder under <strong>Applications</strong>. Canon distributed the CUPS printer driver, ScanGear (TWAIN), and ICA scanner software separately. <a href="https://www.canon.com.au/printers/pixma-mg6150/support">Canon’s MG6150 software list</a></li>
-            <li>If you have no uninstaller, use the package receipts to identify the driver files. Run the commands below, substituting the matching Canon package ID for <code>RECEIPT_ID</code>. The file list is relative to the receipt’s install location.</li>
+            <li>${remove_printer_html} <a href="${apple_support}guide/mac-help/mchlf2272230/mac">${remove_printer_link}</a></li>
+            <li>${uninstaller_html} <a href="https://www.canon.com.au/printers/pixma-mg6150/support">${uninstaller_link}</a></li>
+            <li>${receipts_html}</li>
           </ol>
           <pre><code>pkgutil --pkgs | grep -Ei 'canon|mg6100|mg6150'
 pkgutil --pkg-info RECEIPT_ID
 pkgutil --files RECEIPT_ID</code></pre>
-          <p>Use Finder to move only confirmed legacy files for this device to a backup folder. Common places to inspect include <code>/Library/Printers/Canon</code> and <code>/Library/Image Capture/Devices</code>. Shared Canon components can support several printers or scanners, so leave those in place if you still use other Canon devices. <a href="https://support.usa.canon.com/kb/s/article/ART180175">Canon’s ICA driver location</a></p>
-          <p class="callout">Restart the Mac after cleanup, then reconnect USB. A restart can clear a cached USB driver match if Print Center still names <code>CIJUSBClassDriver2.plugin</code>.</p>
+          <p>${move_files_html} <a href="https://support.usa.canon.com/kb/s/article/ART180175">${move_files_link}</a></p>
+          <p class="callout">${restart_html}</p>
         </section>
 
         <section id="connect">
-          <h2>Install and connect</h2>
+          <h2>${install}</h2>
           <ol>
-            <li>Turn on the printer. Join the same local network for Wi-Fi, or connect the printer to the Mac with a USB data cable.</li>
-            <li>Open the <code>.pkg</code> for your Mac and follow Installer’s prompts. Authorize the installation with an administrator account.</li>
-            <li>Open <strong>System Settings → Printers &amp; Scanners</strong>. Setup can add one queue per detected connection and pair printing and scanning when macOS discovers both. Allow the driver’s background activity if macOS lists it under <strong>General → Login Items &amp; Extensions</strong>.</li>
+            <li>${connection}</li>
+            <li>${install_package_html}</li>
+            <li>${discovery_html}</li>
           </ol>
-          <p class="callout">The CI package is unsigned. If macOS blocks it, first verify that it came from this project’s GitHub build and that the checksum matches. After trying to open it, use <strong>System Settings → Privacy &amp; Security → Open Anyway</strong> if offered. <a href="https://support.apple.com/en-gb/102445">Apple’s security guidance</a></p>
+          <p class="callout">${unsigned_html} <a href="${apple_support}102445">${unsigned_link}</a></p>
           <figure>
             <a class="screenshot" href="images/installer-readme.png">
-              <img src="images/installer-readme.png" width="1464" height="1120" loading="lazy" alt="The macOS Installer Read Me shows compatible models, connection setup, and bundled projects.">
+              <img src="images/installer-readme.png" width="1464" height="1120" loading="lazy" alt="${installer_alt}">
             </a>
-            <figcaption>The installer explains compatible models, connection setup, and the software included.</figcaption>
+            <figcaption>${installer_caption}</figcaption>
           </figure>
-          <h3>Add the printer manually</h3>
-          <p>In <strong>Printers &amp; Scanners</strong>, choose <strong>Add Printer, Scanner or Fax</strong> and select the device. In <strong>Use → Select Software</strong>, choose <strong>Canon PIXMA MG6100 Series OSS</strong>. The driver appends <strong>(WiFi)</strong> or <strong>(USB)</strong> to the queue name. <a href="https://support.apple.com/en-gb/guide/mac-help/mh14004/mac">Apple’s printer setup guide</a></p>
-          <p>For Wi-Fi by address, use the <strong>IP</strong> tab, choose <strong>Line Printer Daemon (LPD)</strong>, and enter <code>auto</code> for <strong>Queue</strong>. You can find the address on the printer under <strong>Setup → Device settings → LAN settings → Confirm LAN settings</strong>. <a href="https://files.canon-europe.com/files/soft39403/Manual/Canon%20MG6100%20EN.pdf#page=856">Canon’s network settings guide</a></p>
+          <h3>${manual_heading}</h3>
+          <p>${add_printer_html} <a href="${apple_support}guide/mac-help/mh14004/mac">${add_printer_link}</a></p>
+          <p>${ip_html} <a href="https://files.canon-europe.com/files/soft39403/Manual/Canon%20MG6100%20EN.pdf#page=856">${ip_link}</a></p>
         </section>
 
         <section id="troubleshooting">
-          <h2>Print, scan, and troubleshoot</h2>
+          <h2>${troubleshooting}</h2>
           <ul>
-            <li><strong>Print.</strong> Select the new Canon queue in the macOS print dialog. Choose <strong>Color</strong> or <strong>Grayscale</strong> for documents. For quick drafts, <strong>Fast Black &amp; White</strong> prints single-sided at 300 dpi on plain paper using black ink only.</li>
-            <li><strong>Scan.</strong> Select the paired printer and click <strong>Open Scanner</strong>, or find <strong>Canon PIXMA MG6100 Series</strong> under <strong>Shared</strong> in Image Capture. In Preview, choose <strong>File → Import from Scanner</strong>.</li>
-            <li><strong>Check ink.</strong> Open <strong>Print Center → Printer → Printer Info → Supply Levels</strong> to see the printer’s estimates for its six ink tanks.</li>
+            <li>${print_html}</li>
+            <li>${scan_html}</li>
+            <li>${ink_html}</li>
           </ul>
           <figure>
             <a class="screenshot" href="images/image-capture-warmup.png">
-              <img src="images/image-capture-warmup.png" width="2160" height="1314" loading="lazy" alt="Apple Image Capture shows the Canon PIXMA MG6100 Series scanner while it warms up.">
+              <img src="images/image-capture-warmup.png" width="2160" height="1314" loading="lazy" alt="${scanner_alt}">
             </a>
-            <figcaption>Image Capture uses the scanner exposed by the driver.</figcaption>
+            <figcaption>${scanner_caption}</figcaption>
           </figure>
-          <h3>Print documents</h3>
-          <p>IJ Match automatically selects the measured ink mix for each document, photo and CD preset. It bypasses Gutenprint’s colour adjustments.</p>
-          <p>For a PDF or document on glossy paper, load the rear tray and select your sheet size. Choose <strong>Document - Glossy High (IJ Match)</strong> for ordinary glossy paper or <strong>Document - Glossy II High (IJ Match)</strong> for Canon Photo Paper Plus Glossy II. Both print single-sided at 600 dpi with five inks.</p>
-          <p>Plain-paper documents default to double-sided printing with long-edge binding. Choose <strong>Document - Color</strong> or <strong>Document - Grayscale</strong> with <strong>Single-Sided</strong> or <strong>Double-Sided</strong>. All four presets print at 600 dpi and select the paper source automatically.</p>
-          <p>For pigment black only, choose <strong>Document - Grayscale (Single-Sided)</strong> or <strong>Fast Black &amp; White</strong>. Double-sided grayscale also uses colour inks. For short-edge binding, change <strong>2-Sided Printing</strong> in the print dialog.</p>
-          <h3>Print on photo paper</h3>
-          <p>Load the rear tray with the printable side up and select your sheet size. Photo presets print single-sided at 600 dpi. After upgrading, reselect a preset to refresh settings saved by your app.</p>
-          <p>Choose <strong>Glossy Photo - High (IJ Match)</strong> for ordinary glossy paper or <strong>Glossy II - High (IJ Match)</strong> for Canon Photo Paper Plus Glossy II. Both use the five-ink mix measured from Canon’s Linux driver.</p>
-          <p>For monochrome glossy photos, choose <strong>Black &amp; White Photo - High</strong>. It follows the grey (GY) and photo black (BK) curves and leaves the colour inks unused. Prints may look lighter than Canon’s grayscale mode. For matte paper, choose <strong>Matte Photo - High</strong>.</p>
-          <p>For manual printing on glossy, Glossy II, Pro Platinum or Semi-gloss paper, set <strong>Glossy Photo Inks</strong> to <strong>Color (5 inks)</strong> or <strong>Black and Gray (BK + GY)</strong>. Both support Standard and High quality.</p>
-          <h3>Print a CD label</h3>
-          <p>Choose <strong>High Quality CD (120 mm)</strong> for an inkjet-printable disc. Check that the paper size is <strong>CD - 5 inch</strong>. Leave <strong>CD Hub Size</strong> on <strong>Normal</strong> for a 43 mm centre. Use <strong>Print To Hub</strong> only if the coating extends to a 16 mm centre. Wait for the printer’s load-disc prompt before inserting tray G, printable side up. <a href="https://www.canon.com.au/support/sims-content?cid=11706EEA3E4545CD94B97E639249ACD2&amp;ctype=ts&amp;pid=267dd18e1503470ca3deafd430dde714">Canon’s disc loading instructions</a></p>
-          <h3>If the scanner is missing</h3>
-          <p>Give the printer a moment after power-on, then reopen Image Capture. For Wi-Fi, confirm that the Mac and printer are on the same network and that <strong>Bonjour</strong> is enabled in the printer’s LAN settings. For USB, check that the printer appears in <strong>System Information → USB</strong> and approve the accessory if macOS prompts. <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/docs/image-capture.md">Scanner setup and troubleshooting</a></p>
-          <p><a class="button secondary" href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/issues">Get help on GitHub</a></p>
+          <h3>${documents_heading}</h3>
+          <p>${ij_match}</p>
+          <p>${glossy_documents_html}</p>
+          <p>${duplex_html}</p>
+          <p>${grayscale_html}</p>
+          <h3>${photos_heading}</h3>
+          <p>${photo_tray}</p>
+          <p>${glossy_photos_html}</p>
+          <p>${monochrome_html}</p>
+          <p>${photo_inks_html}</p>
+          <h3>${disc_heading}</h3>
+          <p>${disc_html} <a href="https://www.canon.com.au/support/sims-content?cid=11706EEA3E4545CD94B97E639249ACD2&amp;ctype=ts&amp;pid=267dd18e1503470ca3deafd430dde714">${disc_link}</a></p>
+          <h3>${missing_scanner_heading}</h3>
+          <p>${missing_scanner_html} <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/docs/${capture_doc}">${missing_scanner_link}</a></p>
+          <p><a class="button secondary" href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/issues">${help}</a></p>
         </section>
       </div>
     </div>
@@ -122,10 +125,10 @@ pkgutil --files RECEIPT_ID</code></pre>
   <footer class="footer">
     <div class="shell footer-inner">
       <div class="footer-notices">
-        <p>Canon PIXMA MG6100 Series OSS is an independent community project by Clément Mouchet, unaffiliated with Canon.</p>
-        <p>Canon and PIXMA are trademarks of Canon Inc. and identify compatible hardware. Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. Other trademarks belong to their respective owners.</p>
+        <p>${attribution}</p>
+        <p>${trademarks}</p>
       </div>
-      <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss">Source on GitHub</a>
+      <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss">${source}</a>
     </div>
   </footer>
 </body>

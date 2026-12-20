@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "localization/messages.h"
 #import <arpa/inet.h>
 #import <cups/cups.h>
 #import <dns_sd.h>
@@ -252,16 +253,16 @@ static BOOL installPPD(NSString *queue, NSString *uri, NSData *current, NSData *
     NSString *currentPath = [CUPSQueuePPDs stringByAppendingPathComponent:[queue stringByAppendingPathExtension:@"ppd"]];
     char work[] = "/private/tmp/mg6100series-pair.XXXXXX";
     if (!mkdtemp(work)) {
-        report(@"could not create a private working directory");
+        report(MGMessage(@"WorkDirectoryFailed"));
         return NO;
     }
     NSString *directory = @(work);
     NSString *path = [directory stringByAppendingPathComponent:@"MG6100Series.ppd"];
     BOOL success = NO;
     if (![updated writeToFile:path atomically:YES]) {
-        report(@"could not stage the updated PPD");
+        report(MGMessage(@"StageFailed"));
     } else if (![deviceURI(queue) isEqualToString:uri] || ![[NSData dataWithContentsOfFile:currentPath] isEqualToData:current]) {
-        report(@"the queue changed while updating its PPD");
+        report(MGMessage(@"QueueChanged"));
     } else {
         NSTask *task = localCommand(@"/usr/sbin/lpadmin", @[@"-p", queue, @"-P", path]);
         NSError *error = nil;
@@ -281,7 +282,7 @@ static BOOL applyLink(NSString *queue, NSString *uri, NSString *uuid, NSArray<NS
     NSData *current = [NSData dataWithContentsOfFile:currentPath];
     NSData *updated = current ? updatedPPD(current, uuid, supplies) : nil;
     if (!updated) {
-        report(@"the queue has no readable MG6100 Series OSS PPD");
+        report(MGMessage(@"UnreadableProfile"));
         return NO;
     }
     return installPPD(queue, uri, current, updated);
@@ -422,7 +423,7 @@ static int applyProfiles(BOOL branding) {
     struct stat iconStat;
     if (lstat(PrinterIcon.fileSystemRepresentation, &iconStat) != 0 || !S_ISREG(iconStat.st_mode) ||
         iconStat.st_uid != 0 || (iconStat.st_mode & (S_IWGRP | S_IWOTH))) {
-        report(@"the bundled printer icon is missing or has unsafe permissions");
+        report(MGMessage(@"UnsafeIcon"));
         return EXIT_FAILURE;
     }
     NSDictionary<NSString *, NSString *> *attributes = nil;
@@ -433,7 +434,7 @@ static int applyProfiles(BOOL branding) {
         NSRange range = printSettingsRange(lines, NO);
         attributes = brandedAttributes(lines);
         if (!attributes || range.location == NSNotFound) {
-            report(@"the installed driver profile is missing required metadata");
+            report(MGMessage(@"MissingMetadata"));
             return EXIT_FAILURE;
         }
         settings = [lines subarrayWithRange:range];
@@ -453,7 +454,7 @@ static int applyProfiles(BOOL branding) {
         if (updated && attributes) {
             updated = brandedPPD(updated, attributes, settings);
             if (!updated) {
-                report([NSString stringWithFormat:@"unrecognized print settings in %@", file]);
+                report([NSString stringWithFormat:MGMessage(@"InvalidSettings"), file]);
                 status = EXIT_FAILURE;
                 continue;
             }
@@ -507,7 +508,7 @@ static int pairQueue(NSString *queue, NSString *uri, BOOL usb, NSString *current
     match.printerURI = [NSURLComponents componentsWithString:uri];
     if (!validQueueTransport(match)) {
         if (automatic) return 2;
-        report(@"the named queue does not use the requested Canon transport");
+        report(MGMessage(@"WrongTransport"));
         return EXIT_FAILURE;
     }
 
@@ -528,7 +529,7 @@ static BOOL setQueueName(NSString *queue, NSString *name) {
         [task waitUntilExit];
         if (task.terminationStatus == 0) return YES;
     }
-    report([NSString stringWithFormat:@"could not update the display name for %@%@", queue,
+    report([NSString stringWithFormat:MGMessage(@"NameUpdateFailed"), queue,
             error ? [@": " stringByAppendingString:error.localizedDescription] : @""]);
     return NO;
 }
@@ -567,9 +568,7 @@ static int applyQueues(BOOL syncScanners) {
 
 int main(int argc, char **argv) {
     @autoreleasepool {
-        const char *usage = "Usage: mg6100series-pair-scanner WiFi|USB [QUEUE]\n"
-                            "       mg6100series-pair-scanner --discover WiFi|USB\n"
-                            "       mg6100series-pair-scanner --apply-icons | --apply-branding | --apply-names | --sync-queues\n";
+        const char *usage = MGMessage(@"PairHelp").UTF8String;
         if (argc == 2 && (strcmp(argv[1], "-h") == 0 || strcmp(argv[1], "--help") == 0)) {
             puts(usage);
             return EXIT_SUCCESS;
