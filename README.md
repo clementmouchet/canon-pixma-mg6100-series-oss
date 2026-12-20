@@ -1,5 +1,7 @@
 # Canon PIXMA MG6100 Series OSS
 
+[Français](README.fr.md)
+
 A **native macOS printer and scanner driver** for the **Canon PIXMA MG6100 series**, available for **Apple Silicon** and **Intel Macs**. 
 Print through the macOS print dialog and scan through Image Capture or Preview. 
 The installer bundles the Gutenprint and SANE PIXMA engines and a local AirScan service. 
@@ -87,6 +89,24 @@ In **System Settings → Printers & Scanners**, select the combined printer and 
 ## USB setup after removing the original Canon driver
 
 If Print Center names the removed `CIJUSBClassDriver2.plugin` when a USB job stalls, restart the Mac to clear the old USB driver match. The MG6100 uses the macOS USB printer backend.
+
+## Languages
+
+macOS selects English or French for Installer and the print dialog. On the website, use **Français** or **English** to switch languages. The [scanner command](docs/scanning.md) and setup tools use the first nonempty setting among `LC_ALL`, `LC_MESSAGES` and `LANG`, then the Mac’s preferred language. Regional French locales use the French translations. Other languages fall back to English.
+
+To preview French help without connecting a device, run `LC_ALL=fr_FR.UTF-8 ./mg6100series-scan --help`.
+
+To add a language, use a two-letter code in place of `fr` and save the files as UTF-8.
+
+| Component | Translation files |
+| --- | --- |
+| Installer | Copy [fr.lproj](installer/resources/fr.lproj/) and translate the readme and architecture warning. |
+| Command-line tools and ink diagnostics | Translate a copy of [en.strings](localization/en.strings) named for the language, as in [fr.strings](localization/fr.strings). Keep keys and format placeholders unchanged. |
+| Print dialog and raster filter | Supply both [fr.ppd and fr.po](printing/gutenprint/locales/). Keep CUPS option identifiers, preset IDs and message prefixes unchanged. |
+| Website | Copy [en.json](site/locales/en.json) using the language code as the filename. Only keys ending in `_html` accept markup. The matching SVG for the printer’s age is optional. |
+| Documentation | Add translated Markdown files such as [README.fr.md](README.fr.md) and link each language to its counterpart. |
+
+Run `./build-site` to check the catalogs and preview the pages under `.build/site/`. The English pages keep their original URLs. The French pages are `index.fr.html` and `guide.fr.html`. Both build scripts use Python 3 and its standard library. The driver build also tests localized labels, queue upgrades, messages and fallback behavior.
 
 ## Build and verification
 

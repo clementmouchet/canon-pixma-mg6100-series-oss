@@ -1,5 +1,7 @@
 # Scan using macOS
 
+[Français](image-capture.fr.md)
+
 Install the [combined driver](../README.md), power on the printer, and connect it to the Mac by USB or through the same local network.
 
 1. Open **Image Capture** from Applications.

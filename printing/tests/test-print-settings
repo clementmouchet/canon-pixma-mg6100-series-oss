@@ -1,11 +1,12 @@
 #!/bin/bash
 # Render through the staged PPD and filter only. Never submit jobs to CUPS.
 set -euo pipefail
-export LC_ALL=C
+export LC_ALL=C LANG=C
 driver=$1
 work=$2
 export PPD=$driver/Canon-MG6100-Series-OSS.ppd
 export STP_DATA_PATH=$driver/share/gutenprint/5.3/xml
+export STP_LOCALEDIR=$driver/share/locale
 input_file=assets/canon-mg6150.png
 size=w288h432
 
@@ -247,3 +248,5 @@ reject 'Select CD - 5 inch' PageSize=A4 MediaType=DiscCompat InputSlot=CD
 reject 'Select CD - 5 inch' PageSize=CD3Inch MediaType=DiscCompat InputSlot=CD
 reject 'Select CD - 5 inch' PageSize=CD5Inch MediaType=DiscCompat InputSlot=Rear
 reject 'Select CD - 5 inch' PageSize=CD5Inch MediaType=Plain InputSlot=CD
+# The filter uses the CUPS job's LANG, independently of the print dialog.
+LANG=fr_CA.UTF-8 reject 'ERROR: Pour le papier photo, sélectionnez le bac arrière' MediaType=GlossyPaper InputSlot=Cassette

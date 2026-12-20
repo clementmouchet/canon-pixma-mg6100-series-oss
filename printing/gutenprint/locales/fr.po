@@ -1,0 +1,68 @@
+# CUPS reads the ERROR, INFO and WARNING prefixes. Keep them in English.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "ERROR: Select packed 8 or 16 bit RGB or grayscale for MG6100 printing.\n"
+msgstr "ERROR: Pour imprimer sur la MG6100, sélectionnez le mode RVB entrelacé ou niveaux de gris sur 8 ou 16 bits.\n"
+
+msgid "ERROR: Select CD - 5 inch, Printable Disc, CD tray, 600 dpi and one-sided printing.\n"
+msgstr "ERROR: Sélectionnez « CD - 5 pouces », « Disque imprimable », « Plateau CD », 600 ppp et l’impression recto seul.\n"
+
+msgid "ERROR: Select the rear tray and turn off two-sided printing for photo paper.\n"
+msgstr "ERROR: Pour le papier photo, sélectionnez le bac arrière et désactivez l’impression recto verso.\n"
+
+msgid "ERROR: Choose an MG6100 media type in the print dialog.\n"
+msgstr "ERROR: Dans la zone de dialogue d’impression, choisissez un type de papier compatible avec la MG6100.\n"
+
+msgid "ERROR: Incomplete CUPS raster row.\n"
+msgstr "ERROR: Une ligne de l’image matricielle CUPS est incomplète.\n"
+
+msgid "ERROR: The PPD driver version is incompatible with Gutenprint %s.\n"
+msgstr "ERROR: La version du pilote indiquée dans le fichier PPD est incompatible avec Gutenprint %s.\n"
+
+msgid "Usage: rastertoprinter job-id user title copies options [file]\n"
+msgstr "Utilisation : rastertoprinter identifiant utilisateur titre copies options [fichier]\n"
+
+msgid "ERROR: No PPD file, unable to continue!\n"
+msgstr "ERROR: Impossible de poursuivre sans fichier PPD.\n"
+
+msgid "ERROR: Gutenprint was unable to load PPD file \"%s\"!\n"
+msgstr "ERROR: Gutenprint n’a pas pu charger le fichier PPD « %s ».\n"
+
+msgid "ERROR: Gutenprint did not find a ModelName attribute in PPD file \"%s\"!\n"
+msgstr "ERROR: Gutenprint n’a pas trouvé l’attribut ModelName dans le fichier PPD « %s ».\n"
+
+msgid "ERROR: Gutenprint did not find a NickName attribute in PPD file \"%s\"!\n"
+msgstr "ERROR: Gutenprint n’a pas trouvé l’attribut NickName dans le fichier PPD « %s ».\n"
+
+msgid "ERROR: Gutenprint found a corrupted NickName attribute in PPD file \"%s\"!\n"
+msgstr "ERROR: Gutenprint a détecté un attribut NickName endommagé dans le fichier PPD « %s ».\n"
+
+msgid "ERROR: The PPD version (%s) is not compatible with Gutenprint %s.  Please run `%scups-genppdupdate' as administrator.\n"
+msgstr "ERROR: La version du fichier PPD (%s) est incompatible avec Gutenprint %s. Exécutez « %scups-genppdupdate » en tant qu’administrateur.\n"
+
+msgid "ERROR: Unable to find Gutenprint driver named \"%s\"!\n"
+msgstr "ERROR: Pilote Gutenprint « %s » introuvable.\n"
+
+msgid "ERROR: Gutenprint was unable to open raster file \"%s\" - %s"
+msgstr "ERROR: Gutenprint n’a pas pu ouvrir le fichier matriciel « %s » — %s"
+
+msgid "ERROR: Unable to set Gutenprint option %s (%d > %d)!\n"
+msgstr "ERROR: Impossible de régler l’option Gutenprint %s (%d > %d).\n"
+
+msgid "ERROR: Gutenprint detected a bad colorspace (%d)!\n"
+msgstr "ERROR: Gutenprint a détecté un espace colorimétrique non valide (%d).\n"
+
+msgid "ERROR: Gutenprint image is not initialized!  Please report this bug to gimp-print-devel@lists.sourceforge.net\n"
+msgstr "ERROR: L’image Gutenprint n’est pas initialisée. Signalez cette erreur à gimp-print-devel@lists.sourceforge.net.\n"
+
+msgid "INFO: Printing page %d, %d%%\n"
+msgstr "INFO: Impression de la page %d, %d %%\n"
+
+msgid "INFO: Starting page %d...\n"
+msgstr "INFO: Début de l’impression de la page %d…\n"
+
+msgid "INFO: Finished page %d...\n"
+msgstr "INFO: Impression de la page %d terminée.\n"

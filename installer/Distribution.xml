@@ -14,7 +14,7 @@
 
             my.result.type = "Fatal";
             var chip = appleSilicon ? "Apple Silicon" : "Intel";
-            my.result.message = "Choose the " + chip + " installer (" + architecture + ") for this Mac.";
+            my.result.message = system.localizedStringWithFormat("ChooseInstaller", chip, architecture);
             return false;
         }
     ]]></script>

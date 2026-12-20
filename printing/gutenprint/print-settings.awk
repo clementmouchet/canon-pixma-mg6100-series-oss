@@ -1,3 +1,22 @@
+# Read UTF-8 CUPS translations before the generated English PPD on stdin.
+# Keep them in the managed settings block so existing queues get them too.
+FILENAME != "-" {
+    if (FNR == 1) {
+        language = FILENAME
+        sub(/^.*\//, "", language)
+        sub(/\.ppd$/, "", language)
+        languages = languages (languages ? " " : "") language
+    }
+    if (NF) {
+        if (index($0, "*" language ".") != 1 || $0 !~ /\/.+: ""$/) {
+            print "Invalid PPD translation in " FILENAME " line " FNR > "/dev/stderr"
+            exit 1
+        }
+        translations = translations $0 "\n"
+    }
+    next
+}
+
 # Replace Gutenprint's synthetic resolution names with the two real raster
 # sizes. The filter chooses a Canon mode per page using media and quality.
 function conflict(a, b) {
@@ -122,6 +141,14 @@ function photo(id, label, paper, mono, forDocument,    slot) {
     photo("PhotoBlackWhite", "Black & White Photo - High", "GlossyPaper", 1)
     photo("MattePhoto", "Matte Photo - High", "PhotopaperMatte")
     photo("CDHigh", "High Quality CD (120 mm)", "DiscCompat")
+    print "*cupsMarkerName Magenta/Magenta: \"\""
+    print "*cupsMarkerName PhotoBlack/Photo Black: \"\""
+    print "*cupsMarkerName Gray/Gray: \"\""
+    print "*cupsMarkerName PigmentBlack/Pigment Black: \"\""
+    print "*cupsMarkerName Cyan/Cyan: \"\""
+    print "*cupsMarkerName Yellow/Yellow: \"\""
+    print "*cupsLanguages: \"" languages "\""
+    printf "%s", translations
     print "*% End MG6100 print settings"
     next
 }

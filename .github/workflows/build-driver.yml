@@ -65,7 +65,12 @@ jobs:
           /usr/sbin/installer -pkg "$package" -target / -volinfo | grep -Fx /
           readme=$(xmllint --xpath 'string(/installer-gui-script/readme/@file)' "$distribution")
           test -n "$readme"
-          cmp "installer/resources/$readme" "$expanded/Resources/$readme"
+          for language in en fr; do
+            for file in "$readme" Localizable.strings; do
+              resource="$language.lproj/$file"
+              cmp "installer/resources/$resource" "$expanded/Resources/$resource"
+            done
+          done
 
           component_for() {
             local id=$1 component
@@ -93,6 +98,7 @@ jobs:
             otool -L "$binary" | awk 'NR > 1 && $1 !~ /^\/(usr\/lib\/|System\/Library\/)/ { print $1 > "/dev/stderr"; invalid=1 } END { exit invalid }'
           done
           "$driver/bin/scanimage" --version
+          python3 localization/test-messages.py "$driver"
 
           ppds=("$catalog"/*.ppd)
           (( ${#ppds[@]} == 1 ))

@@ -2,6 +2,7 @@
 #include <cups/cups.h>
 #include <cups/http.h>
 #include <cups/sidechannel.h>
+#include "../../localization/messages.h"
 
 #include <arpa/inet.h>
 #include <ctype.h>
@@ -35,12 +36,30 @@ _Static_assert(sizeof socket_path <= sizeof ((struct sockaddr_un *)0)->sun_path,
 /* MG6100 series wire order. BK is the pigment tank, PBK is the photo tank. */
 static const char *const cartridge_codes[cartridge_count] = { "M", "PBK", "GY", "BK", "C", "Y" };
 
+static void diagnostic(const char *severity, const char *key)
+{
+    char message[512];
+    mg_copy_message(message, sizeof message, key);
+    fprintf(stderr, "%s: %s\n", severity, message);
+}
+
+static char timeout_warning[512];
+static size_t timeout_length;
+
 static void query_timeout(int signal_number)
 {
     (void)signal_number;
-    static const char warning[] = "WARNING: Canon ink level query timed out.\n";
-    (void)write(STDERR_FILENO, warning, sizeof warning - 1);
+    (void)write(STDERR_FILENO, timeout_warning, timeout_length);
     _exit(0);
+}
+
+static void prepare_timeout(void)
+{
+    // Finish all localization and formatting before the signal handler can run.
+    char message[480];
+    mg_copy_message(message, sizeof message, "InkTimeout");
+    timeout_length = snprintf(timeout_warning, sizeof timeout_warning, "WARNING: %s\n", message);
+    signal(SIGALRM, query_timeout);
 }
 
 static bool requested_levels(FILE *commands)
@@ -278,12 +297,14 @@ static int serve_levels(void)
     size_t count;
     int error = launch_activate_socket("InkLevels", &sockets, &count);
     if (error != 0) {
-        fprintf(stderr, "ERROR: Could not activate the Canon ink socket: %s.\n", strerror(error));
+        char message[512];
+        mg_copy_message(message, sizeof message, "SocketFailed");
+        fprintf(stderr, "ERROR: %s: %s.\n", message, strerror(error));
         return 1;
     }
     if (count != 1) {
         free(sockets);
-        fputs("ERROR: Expected one Canon ink socket from launchd.\n", stderr);
+        diagnostic("ERROR", "SocketCount");
         return 1;
     }
     const int listener = sockets[0];
@@ -291,7 +312,7 @@ static int serve_levels(void)
 
     cupsSetServer("/private/var/run/cupsd");
     signal(SIGPIPE, SIG_IGN);
-    signal(SIGALRM, query_timeout);
+    prepare_timeout();
 
     struct pollfd waiting = { .fd = listener, .events = POLLIN };
     while (poll(&waiting, 1, 15000) == 1 && (waiting.revents & POLLIN)) {
@@ -351,20 +372,20 @@ int main(int argc, char **argv)
         return serve_levels();
 
     if (argc != 6 && argc != 7) {
-        fputs("ERROR: Canon ink levels expects a CUPS ReportLevels command job.\n", stderr);
+        diagnostic("ERROR", "InkJobRequired");
         return 1;
     }
 
     FILE *commands = argc == 7 ? fopen(argv[6], "r") : stdin;
     if (!commands) {
-        fputs("ERROR: Could not open Canon ink level command file.\n", stderr);
+        diagnostic("ERROR", "InkFileFailed");
         return 1;
     }
     bool requested = requested_levels(commands);
     if (commands != stdin)
         fclose(commands);
     if (!requested) {
-        fputs("ERROR: Canon ink level filter supports ReportLevels.\n", stderr);
+        diagnostic("ERROR", "InkCommand");
         return 1;
     }
 
@@ -373,22 +394,23 @@ int main(int argc, char **argv)
     bool network = device_uri &&
         (strncmp(device_uri, "lpd://", 6) == 0 || strncmp(device_uri, "dnssd://", 8) == 0);
     if (!usb && !network) {
-        fputs("WARNING: Canon ink levels require a USB or Wi-Fi LPD queue.\n", stderr);
+        diagnostic("WARNING", "InkTransport");
         return 0;
     }
 
-    signal(SIGALRM, query_timeout);
+    prepare_timeout();
     alarm(10);
     int levels[cartridge_count] = { unknown_level, unknown_level, unknown_level,
                                     unknown_level, unknown_level, unknown_level };
     bool received = usb ? read_usb_levels(levels) : request_levels(getenv("PRINTER"), levels);
     alarm(0);
     if (!received) {
-        fputs("WARNING: No usable ink level report from the Canon printer.\n", stderr);
+        diagnostic("WARNING", "InkUnavailable");
         return 0;
     }
 
-    fputs("ATTR: marker-names=\"Magenta,Photo Black,Gray,Pigment Black,Cyan,Yellow\"\n", stderr);
+    // These identifiers map to localized cupsMarkerName labels in the printer profile.
+    fputs("ATTR: marker-names=\"Magenta,PhotoBlack,Gray,PigmentBlack,Cyan,Yellow\"\n", stderr);
     fputs("ATTR: marker-colors=\"#FF00FF,#000000,#808080,#000000,#00FFFF,#FFFF00\"\n", stderr);
     fputs("ATTR: marker-types=\"ink,ink,ink,ink,ink,ink\"\n", stderr);
     fputs("ATTR: marker-low-levels=\"10,10,10,10,10,10\"\n", stderr);

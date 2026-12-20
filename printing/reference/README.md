@@ -1,5 +1,7 @@
 # IJ Match for the MG6100
 
+[Français](README.fr.md)
+
 The filter uses ink amounts measured from the MG6100 Linux IJ 3.40 driver. It selects a table per page using the actual media, resolution, print mode, ink channels and duplex setting. This also covers the generic text and graphics presets, which inherit the current paper and quality. Manual combinations outside the measured modes use Gutenprint’s normal processing.
 
 [mg6100-ij.h](../gutenprint/mg6100-ij.h) passes the [measured ink amounts](tables/) directly to Gutenprint’s dither engine. The presets bypass the generic colour conversion and its brightness, saturation and contrast controls. Building and printing require no Canon software.

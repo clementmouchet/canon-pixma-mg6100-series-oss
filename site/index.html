@@ -1,30 +1,33 @@
 <!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Keep the discontinued Canon PIXMA MG6100 series printing and scanning on modern macOS with a native Apple silicon driver and an Intel build.">
+  <meta name="description" content="${index_description}">
   <meta name="theme-color" content="#f3f5fa" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#191c23" media="(prefers-color-scheme: dark)">
-  <title>Canon PIXMA MG6100 Series OSS for macOS</title>
+  <title>${index_title}</title>
   <link rel="icon" href="assets/printer.png" type="image/png">
   <link rel="stylesheet" href="site.css">
+  ${alternates}
+  <script src="language.js" defer></script>
   <script src="feature-tabs.js" defer></script>
   <script src="printer-drawing.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#main">${skip_link}</a>
   <header class="topbar">
     <div class="shell nav-inner">
-      <a class="brand" href="./" aria-current="page">
+      <a class="brand" href="index${suffix}.html" aria-current="page">
         <img src="assets/printer.png" width="38" height="38" alt="">
         <span>PIXMA MG6100 OSS</span>
       </a>
-      <nav aria-label="Main navigation">
-        <a href="#features">Features</a>
-        <a href="#projects">Open source</a>
-        <a href="guide.html">Install guide</a>
+      <nav aria-label="${navigation}">
+        <a href="#features">${features}</a>
+        <a href="#projects">${open_source}</a>
+        <a href="guide${suffix}.html">${install_guide}</a>
         <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss">GitHub</a>
+        ${languages}
       </nav>
     </div>
   </header>
@@ -32,21 +35,21 @@
   <main id="main" tabindex="-1">
     <section class="hero shell" aria-labelledby="title">
       <div class="hero-copy">
-        <h1 id="title">Canon PIXMA MG6100 Series OSS<sup class="hero-footnote"><a href="#oss-note" id="oss-note-ref" role="doc-noteref" aria-label="OSS footnote">1</a></sup></h1>
-        <p class="lead">Keep a capable printer and scanner working on current macOS, years after official driver support ended. The open-source PIXMA MG6100 driver runs natively on Apple silicon and supports printing and scanning over Wi-Fi and USB.</p>
+        <h1 id="title">Canon PIXMA MG6100 Series OSS<sup class="hero-footnote"><a href="#oss-note" id="oss-note-ref" role="doc-noteref" aria-label="${oss_note}">1</a></sup></h1>
+        <p class="lead">${intro}</p>
         <div class="actions">
-          <a class="button primary" href="guide.html#download">Get the installer</a>
-          <a class="button secondary" href="guide.html#remove-legacy-drivers">Remove old drivers</a>
+          <a class="button primary" href="guide${suffix}.html#download">${get_installer}</a>
+          <a class="button secondary" href="guide${suffix}.html#remove-legacy-drivers">${remove_drivers}</a>
         </div>
-        <p class="compatibility">macOS 15 Sequoia or later <span aria-hidden="true">·</span> Apple silicon and Intel</p>
+        <p class="compatibility">${compatibility_html}</p>
       </div>
 
       <div class="showcase">
-        <div class="showcase-tabs" data-tabs aria-label="Driver previews" hidden>
-          <button type="button" id="tab-device" aria-controls="preview-device">PIXMA 6100 series</button>
-          <button type="button" id="tab-print" aria-controls="preview-print">Print</button>
-          <button type="button" id="tab-scan" aria-controls="preview-scan">Scan</button>
-          <button type="button" id="tab-ink" aria-controls="preview-ink">Ink</button>
+        <div class="showcase-tabs" data-tabs aria-label="${previews}" hidden>
+          <button type="button" id="tab-device" aria-controls="preview-device">${tab_device}</button>
+          <button type="button" id="tab-print" aria-controls="preview-print">${tab_print}</button>
+          <button type="button" id="tab-scan" aria-controls="preview-scan">${tab_scan}</button>
+          <button type="button" id="tab-ink" aria-controls="preview-ink">${tab_ink}</button>
         </div>
         <div class="showcase-panel" id="preview-device">
           <div class="showcase-media printer-drawing" data-printer-drawing>
@@ -86,127 +89,122 @@
                 <path class="ink-paper" pathLength="1" d="M356 227h63"/>
                 <path class="ink-detail" pathLength="1" d="M161 250h128l8-5h49l8 5h118"/>
               </g>
-              <g class="ink-age" data-age-drawing="" transform="translate(201.5 296) skewX(-4)">
+              <g class="ink-age" data-age-drawing="">
                 <g data-age-digits="">
                   <path pathLength="1" d="M7 15L19 5V51"/>
                   <path pathLength="1" d="M7 51H31"/>
                   <path pathLength="1" transform="translate(42)" d="M30 8C11 -4 4 16 4 31S10 52 19 52C35 52 36 28 21 26C14 25 8 29 5 35"/>
                 </g>
                 <g class="ink-years" data-age-unit="" transform="translate(94)">
-                  <path pathLength="1" d="M2 22Q8 32 13 46"/>
-                  <path pathLength="1" d="M26 22L11 57Q8 63 2 64"/>
-                  <path pathLength="1" d="M36 35H56C57 19 36 17 34 34C32 49 49 54 57 44"/>
-                  <path pathLength="1" d="M86 27C78 18 63 24 64 38C65 53 82 49 87 35L87 47Q87 51 92 47"/>
-                  <path pathLength="1" d="M98 23V47"/>
-                  <path pathLength="1" d="M98 34Q105 20 114 24"/>
-                  <path pathLength="1" d="M141 26C135 20 120 21 121 30C122 37 141 34 141 43C141 51 126 52 119 46"/>
+                  ${year_artwork}
                 </g>
               </g>
             </svg>
           </div>
           <div class="showcase-caption drawing-caption">
-            <p><span data-printer-age>16</span> years, and still going strong</p>
-            <button class="drawing-toggle" type="button" data-drawing-toggle aria-label="Stop printer animation" hidden>Stop</button>
+            <p>${age_caption_html}</p>
+            <button class="drawing-toggle" type="button" data-drawing-toggle data-play="${play}" data-play-label="${play_label}"
+                    aria-label="${stop_label}" hidden>${stop}</button>
           </div>
         </div>
         <div class="showcase-panel" id="preview-print" hidden>
           <a class="showcase-media screenshot" href="images/print-center-queues.png">
-            <img src="images/print-center-queues.png" width="2024" height="1124" alt="Print Center listing the Canon MG6100 USB queue and Canon MG6150 Wi-Fi queue." loading="lazy">
+            <img src="images/print-center-queues.png" width="2024" height="1124" alt="${preview_print_alt}" loading="lazy">
           </a>
-          <p class="showcase-caption">Print Center shows which queue uses Wi-Fi or USB.</p>
+          <p class="showcase-caption">${preview_print}</p>
         </div>
         <div class="showcase-panel" id="preview-scan" hidden>
           <a class="showcase-media screenshot" href="images/image-capture-scan.png">
-            <img src="images/image-capture-scan.png" width="2330" height="1706" alt="Image Capture showing a flatbed preview and the scanner’s resolution menu." loading="lazy">
+            <img src="images/image-capture-scan.png" width="2330" height="1706" alt="${preview_scan_alt}" loading="lazy">
           </a>
-          <p class="showcase-caption">Image Capture gives you control over resolution, scan area, and file format.</p>
+          <p class="showcase-caption">${preview_scan}</p>
         </div>
         <div class="showcase-panel" id="preview-ink" hidden>
           <a class="showcase-media screenshot" href="images/supply-levels.png">
-            <img src="images/supply-levels.png" width="2032" height="1212" alt="Print Center’s Supply Levels tab showing estimates for each of the six ink tanks." loading="lazy">
+            <img src="images/supply-levels.png" width="2032" height="1212" alt="${preview_ink_alt}" loading="lazy">
           </a>
-          <p class="showcase-caption">Check the printer’s estimated ink levels in Print Center.</p>
+          <p class="showcase-caption">${preview_ink}</p>
         </div>
       </div>
     </section>
 
     <section class="feature-section" id="features" aria-labelledby="feature-title">
       <div class="shell">
-        <h2 class="section-title" id="feature-title">Print, scan, and check ink</h2>
+        <h2 class="section-title" id="feature-title">${features_heading}</h2>
         <div class="feature-grid">
           <article class="feature">
             <a class="screenshot" href="images/print-center-queues.png">
-              <img src="images/print-center-queues.png" width="2024" height="1124" alt="Wi-Fi and USB Canon queues in Print Center." loading="lazy">
+              <img src="images/print-center-queues.png" width="2024" height="1124" alt="${print_alt}" loading="lazy">
             </a>
             <div class="feature-copy">
-              <h3>Print from Mac apps</h3>
-              <p>IJ Match selects the ink mix for documents, photos and CD labels automatically. Print glossy photos in five-ink colour or choose <strong>Black &amp; White Photo - High</strong> for grey and photo black only.</p>
+              <h3>${print_heading}</h3>
+              <p>${print_feature_html}</p>
             </div>
           </article>
           <article class="feature">
             <a class="screenshot" href="images/image-capture-scan.png">
-              <img src="images/image-capture-scan.png" width="2330" height="1706" alt="Canon flatbed preview and resolution controls in Image Capture." loading="lazy">
+              <img src="images/image-capture-scan.png" width="2330" height="1706" alt="${scan_alt}" loading="lazy">
             </a>
             <div class="feature-copy">
-              <h3>Scan with Image Capture</h3>
-              <p>Open the scanner from Printers &amp; Scanners, or scan in Image Capture or Preview. Setup pairs printing and scanning when it discovers both.</p>
+              <h3>${scan_heading}</h3>
+              <p>${scan_feature}</p>
             </div>
           </article>
           <article class="feature">
             <a class="screenshot" href="images/supply-levels.png">
-              <img src="images/supply-levels.png" width="2032" height="1212" alt="Six colour-coded levels, including Photo Black and Pigment Black." loading="lazy">
+              <img src="images/supply-levels.png" width="2032" height="1212" alt="${ink_alt}" loading="lazy">
             </a>
             <div class="feature-copy">
-              <h3>See all six ink levels</h3>
-              <p>In Print Center, open <strong>Printer Info</strong>, then <strong>Supply Levels</strong>. Estimates come from the printer over Wi-Fi or USB.</p>
+              <h3>${ink_heading}</h3>
+              <p>${ink_feature_html}</p>
             </div>
           </article>
         </div>
 
         <div class="compatibility-panel" aria-labelledby="models-title">
           <div>
-            <h3 id="models-title">Compatible models</h3>
-            <p>MG6100, MG6110, MG6120, PIXUS MG6130, MG6140, MG6150, MG6170 and MG6180.</p>
+            <h3 id="models-title">${models_heading}</h3>
+            <p>${models}</p>
           </div>
-          <a class="button secondary" href="guide.html#connect">Set up Wi-Fi or USB</a>
+          <a class="button secondary" href="guide${suffix}.html#connect">${connect}</a>
         </div>
       </div>
     </section>
 
     <section class="shell projects" id="projects" aria-labelledby="projects-title">
       <div class="projects-copy">
-        <h2 class="section-title" id="projects-title">Open-source projects inside the driver</h2>
-        <p>Gutenprint and SANE talk to the printer and flatbed. The installer adds the macOS printer profile, local AirScan service, discovery, and ink reporting.</p>
-        <p>The integration code is MIT-licensed. Each bundled component is distributed under its own licence. The <strong>Kind</strong> field in macOS identifies the components and versions.</p>
+        <h2 class="section-title" id="projects-title">${projects_heading}</h2>
+        <p>${projects}</p>
+        <p>${licenses_html}</p>
         <a class="screenshot details-shot" href="images/printer-info.png">
-          <img src="images/printer-info.png" width="2032" height="1204" alt="Printer Info showing the Canon driver model and the versions of its six bundled projects." loading="lazy">
+          <img src="images/printer-info.png" width="2032" height="1204" alt="${printer_info_alt}" loading="lazy">
         </a>
-        <p><a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/THIRD-PARTY-NOTICES.md">Third-party licences and source notices</a></p>
+        <p><a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/THIRD-PARTY-NOTICES.md">${notices}</a></p>
       </div>
       <dl class="project-list">
         <div>
           <dt><a href="https://sourceforge.net/projects/gimp-print/files/gutenprint-5.3/5.3.5/">Gutenprint</a><span>5.3.5</span></dt>
-          <dd>Renders print jobs in the Canon raster format.</dd>
+          <dd>${gutenprint}</dd>
         </div>
         <div>
           <dt><a href="https://gitlab.com/sane-project/backends/-/tree/1.4.0">SANE Backends</a><span>1.4.0</span></dt>
-          <dd>Drives the PIXMA scanner over USB and Canon’s BJNP network protocol.</dd>
+          <dd>${sane}</dd>
         </div>
         <div>
           <dt><a href="https://github.com/SimulPiscator/AirSane/tree/v0.4.16">AirSane</a><span>0.4.16</span></dt>
-          <dd>Makes the SANE scanner available to macOS as a local AirScan device.</dd>
+          <dd>${airsane}</dd>
         </div>
         <div>
           <dt><a href="https://github.com/libusb/libusb/tree/v1.0.30">libusb</a><span>1.0.30</span></dt>
-          <dd>Provides USB access for the scanner.</dd>
+          <dd>${libusb}</dd>
         </div>
         <div>
           <dt><a href="https://github.com/libjpeg-turbo/libjpeg-turbo/tree/3.2.1">libjpeg-turbo</a><span>3.2.1</span></dt>
-          <dd>Encodes JPEG scan images.</dd>
+          <dd>${jpeg}</dd>
         </div>
         <div>
           <dt><a href="https://github.com/pnggroup/libpng/tree/v1.6.59">libpng</a><span>1.6.59</span></dt>
-          <dd>Encodes PNG scan images.</dd>
+          <dd>${png}</dd>
         </div>
       </dl>
     </section>
@@ -215,11 +213,11 @@
   <footer class="footer">
     <div class="shell footer-inner">
       <div class="footer-notices">
-        <p id="oss-note" role="doc-footnote" tabindex="-1"><sup>1</sup> OSS stands for <strong>Open Source Software</strong>. <a href="#oss-note-ref" role="doc-backlink" aria-label="Back to the OSS footnote reference">↩</a></p>
-        <p>Canon PIXMA MG6100 Series OSS is an independent community project by Clément Mouchet, unaffiliated with Canon.</p>
-        <p>Canon and PIXMA are trademarks of Canon Inc. and identify compatible hardware. Mac and macOS are trademarks of Apple Inc., registered in the U.S. and other countries and regions. Other trademarks belong to their respective owners.</p>
+        <p id="oss-note" role="doc-footnote" tabindex="-1"><sup>1</sup> ${oss_html} <a href="#oss-note-ref" role="doc-backlink" aria-label="${back_to_oss}">↩</a></p>
+        <p>${attribution}</p>
+        <p>${trademarks}</p>
       </div>
-      <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/LICENSE">MIT licence</a>
+      <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/blob/main/LICENSE">${mit_license}</a>
     </div>
   </footer>
 </body>

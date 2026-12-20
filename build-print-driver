@@ -136,8 +136,16 @@ install -m 755 "$install_dir/usr/libexec/cups/filter/$filter" "$filter_dir/$filt
 [[ $(vtool -show-build "$filter_dir/$filter" | awk '$1 == "minos" { print $2 }') == "$MACOSX_DEPLOYMENT_TARGET" ]]
 codesign --force --sign - "$filter_dir/$filter"
 
-STP_DATA_PATH="$driver_dir/share/gutenprint/$release/xml" LC_ALL=C \
+# Ignore any catalogs already installed on the build host. The print dialog
+# uses our localized PPD, and the raster filter loads its own .po by job LANG.
+STP_LOCALEDIR="$stage" STP_DATA_PATH="$driver_dir/share/gutenprint/$release/xml" LC_ALL=C \
     "$install_dir/usr/sbin/cups-genppd.$release" -s -p "$stage" "$model"
+for catalog in "$customizations"/locales/*.ppd; do
+    language=${catalog##*/}
+    language=${language%.ppd}
+    mkdir -p "$driver_dir/share/locale/$language"
+    install -m 644 "${catalog%.ppd}.po" "$driver_dir/share/locale/$language/gutenprint_$language.po"
+done
 ppd=$driver_dir/Canon-MG6100-Series-OSS.ppd
 gzip -dc "$stage/stp-$model.$release.sim.ppd.gz" |
     awk -v filter="$filter" -v installed_filter="$prefix/bin/$filter" \
@@ -157,14 +165,14 @@ gzip -dc "$stage/stp-$model.$release.sim.ppd.gz" |
             next
         }
         { print }
-    ' | LC_ALL=C awk -f "$customizations/print-settings.awk" > "$ppd"
+    ' | LC_ALL=C awk -f "$customizations/print-settings.awk" "$customizations"/locales/*.ppd - > "$ppd"
 # Staged filters receive their final owner and mode when Installer applies the package.
 cupstestppd -I filters "$ppd"
 
 printf '%s\n' 'Canon MG6100 series driver verification' > "$stage/smoke.txt"
 if ! ( /usr/sbin/cupsfilter -p "$ppd" -i text/plain -m application/vnd.cups-raster \
            -o media=A4 -o ColorModel=Gray "$stage/smoke.txt" |
-       PPD="$ppd" STP_DATA_PATH="$driver_dir/share/gutenprint/$release/xml" \
+       PPD="$ppd" STP_DATA_PATH="$driver_dir/share/gutenprint/$release/xml" STP_LOCALEDIR="$driver_dir/share/locale" \
            "$filter_dir/$filter" 1 build 'Driver verification' 1 'media=A4 ColorModel=Gray' \
    ) > "$stage/smoke.canon" 2> "$build_dir/smoke.log" || [[ ! -s $stage/smoke.canon ]]; then
     printf 'Gutenprint could not render the generated PPD. See %s/smoke.log.\n' "$build_dir" >&2
@@ -172,8 +180,9 @@ if ! ( /usr/sbin/cupsfilter -p "$ppd" -i text/plain -m application/vnd.cups-rast
 fi
 
 "$compiler" -arch "$architecture" -fobjc-arc -O2 -framework Foundation \
-    printing/tests/test-queue-upgrade.m -lcups -o "$stage/test-queue-upgrade"
-"$stage/test-queue-upgrade" "$ppd"
+    printing/tests/test-queue-upgrade.m localization/messages.m -lcups -o "$stage/test-queue-upgrade"
+"$stage/test-queue-upgrade" "$ppd" -AppleLanguages '(en)'
+"$stage/test-queue-upgrade" "$ppd" -AppleLanguages '(fr-CA)'
 "$compiler" -arch "$architecture" -O2 -Wall -Wextra printing/tests/test-photo-shadows.c \
     -lcups -o "$stage/test-photo-shadows"
 bash printing/tests/test-print-settings "$driver_dir" "$stage"

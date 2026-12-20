@@ -29,7 +29,7 @@
 +       page->cupsBitsPerPixel != page->cupsBitsPerColor * (gray ? 1 : 3) ||
 +       page->cupsWidth > page->cupsBytesPerLine / (page->cupsBitsPerPixel / 8)))
 +    {
-+      fprintf(stderr, "ERROR: Select packed 8 or 16 bit RGB or grayscale for MG6100 printing.\n");
++      stp_i18n_printf(po, _("ERROR: Select packed 8 or 16 bit RGB or grayscale for MG6100 printing.\n"));
 +      return 0;
 +    }
 +
@@ -49,7 +49,7 @@
 +          !label || page->PageSize[0] != label->width || page->PageSize[1] != label->height ||
 +          page->HWResolution[0] != 600 || page->HWResolution[1] != 600)
 +        {
-+          fprintf(stderr, "ERROR: Select CD - 5 inch, Printable Disc, CD tray, 600 dpi and one-sided printing.\n");
++          stp_i18n_printf(po, _("ERROR: Select CD - 5 inch, Printable Disc, CD tray, 600 dpi and one-sided printing.\n"));
 +          return 0;
 +        }
 +      stp_set_boolean_parameter(v, "FullBleed", 0);
@@ -83,7 +83,7 @@
 +      if (page->Duplex || (*page->MediaClass &&
 +          strcmp(page->MediaClass, "AutoSwitch") && strcmp(page->MediaClass, "Rear")))
 +        {
-+          fprintf(stderr, "ERROR: Select the rear tray and turn off two-sided printing for photo paper.\n");
++          stp_i18n_printf(po, _("ERROR: Select the rear tray and turn off two-sided printing for photo paper.\n"));
 +          return 0;
 +        }
 +      set_string_parameter(v, "InputSlot", "Rear");
@@ -120,7 +120,7 @@
 +    }
 +  else
 +    {
-+      fprintf(stderr, "ERROR: Choose an MG6100 media type in the print dialog.\n");
++      stp_i18n_printf(po, _("ERROR: Choose an MG6100 media type in the print dialog.\n"));
 +      return 0;
 +    }
 +
@@ -265,7 +265,7 @@
 -	cupsRasterReadPixels(cups->ras, data, bytes_per_line);
 +	if (cupsRasterReadPixels(cups->ras, data, bytes_per_line) != (unsigned) bytes_per_line)
 +	  {
-+	    fprintf(stderr, "ERROR: Incomplete CUPS raster row.\n");
++	    stp_i18n_printf(po, _("ERROR: Incomplete CUPS raster row.\n"));
 +	    Image_status = STP_IMAGE_STATUS_ABORT;
 +	    return Image_status;
 +	  }

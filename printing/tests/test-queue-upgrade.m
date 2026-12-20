@@ -3,13 +3,41 @@
 #import "../../mg6100series-pair-scanner.m"
 #undef main
 #include <assert.h>
+#include <cups/ppd.h>
+
+// Exercise the same CUPS lookups as the print dialog, without a queue.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+static void checkLocalization(const char *path, NSArray<NSString *> *lines, BOOL french) {
+    ppd_file_t *ppd = ppdOpenFile(path);
+    assert(ppd && ppdLocalize(ppd) == 0);
+    ppd_option_t *quality = ppdFindOption(ppd, "cupsPrintQuality");
+    assert(quality && !strcmp(quality->text, french ? "Qualité d’impression" : "Print Quality"));
+    assert(!strcmp(ppdFindChoice(quality, "High")->text, french ? "Haute" : "High"));
+    assert(!strcmp(ppdLocalizeMarkerName(ppd, "PhotoBlack"), french ? "Noir photo" : "Photo Black"));
+    assert(!strcmp(ppdLocalizeMarkerName(ppd, "PigmentBlack"), french ? "Noir pigmenté" : "Pigment Black"));
+    if (french) {
+        for (NSString *line in lines) {
+            if (![line hasPrefix:@"*APPrinterPreset "] && ![line hasPrefix:@"*cupsMarkerName "]) continue;
+            NSString *key = [[line substringFromIndex:1] componentsSeparatedByString:@"/"].firstObject;
+            NSArray *parts = [key componentsSeparatedByString:@" "];
+            ppd_attr_t *label = ppdLocalizeAttr(ppd, [parts[0] UTF8String], [parts[1] UTF8String]);
+            assert(label && !strncmp(label->name, "fr.", 3) && label->text[0]);
+        }
+        ppd_attr_t *notice = ppdLocalizeAttr(ppd, "cupsMarkerNotice", NULL);
+        assert(notice && !strcmp(notice->text, "L’imprimante estime les niveaux d’encre."));
+    }
+    ppdClose(ppd);
+}
+#pragma clang diagnostic pop
 
 int main(int argc, char **argv) {
     @autoreleasepool {
-        assert(argc == 2);
+        assert(argc == 4 && !strcmp(argv[2], "-AppleLanguages"));
         NSString *profile = [NSString stringWithContentsOfFile:@(argv[1]) encoding:NSISOLatin1StringEncoding error:nil];
         assert(isNativePPD(profile));
         NSArray *lines = [profile componentsSeparatedByString:@"\n"];
+        checkLocalization(argv[1], lines, !strcmp(argv[3], "(fr-CA)"));
         NSDictionary *attributes = brandedAttributes(lines);
         NSRange range = printSettingsRange(lines, NO);
         assert(attributes && range.location != NSNotFound);

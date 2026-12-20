@@ -1,4 +1,5 @@
 #import <Foundation/Foundation.h>
+#import "../localization/messages.h"
 #import <IOKit/IOKitLib.h>
 #import <IOKit/usb/USBSpec.h>
 #import <arpa/inet.h>
@@ -328,7 +329,7 @@ int main(int argc, char **argv) {
         NSString *directory = argc > 1 ? @(argv[1]) : @"/Library/Printers/CanonMG6100Series";
         NSInteger port = argc > 2 ? [@(argv[2]) integerValue] : 18652;
         if (argc > 3 || !directory.isAbsolutePath || port < 1024 || port > UINT16_MAX) {
-            fprintf(stderr, "Usage: mg6100series-scan-service [ABSOLUTE_DRIVER_DIRECTORY [PORT]]\n");
+            fprintf(stderr, "%s\n", MGMessage(@"ServiceHelp").UTF8String);
             return [directory isEqualToString:@"--help"] ? EXIT_SUCCESS : EXIT_FAILURE;
         }
         ScannerService *service = [[ScannerService alloc] initWithDriverDirectory:directory port:(uint16_t)port];
