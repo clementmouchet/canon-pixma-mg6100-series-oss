@@ -17,7 +17,7 @@ MG6100, MG6110, MG6120, PIXUS MG6130, MG6140, MG6150, MG6170, MG6180.
 ## Install
 
 1. Power on the printer. Connect it to the same network as the Mac, or use a USB data cable.
-2. Open the installer for your Mac and authorize installation in macOS Installer. Use `Canon-PIXMA-MG6100-Series-OSS-arm64.pkg` for Apple Silicon or `Canon-PIXMA-MG6100-Series-OSS-x86_64.pkg` for Intel.
+2. Download the installer from [GitHub Releases](https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/releases/latest), open it and authorize installation in macOS Installer. Use `Canon-PIXMA-MG6100-Series-OSS-arm64.pkg` for Apple Silicon or `Canon-PIXMA-MG6100-Series-OSS-x86_64.pkg` for Intel.
 3. Use the standard macOS print dialog or [open Image Capture](docs/image-capture.md).
 
 Both installers require macOS 15 Sequoia or later. The scanning service starts at installation and on subsequent boots. If macOS shows a background activity setting for the driver, keep it enabled for scanning. The service publishes the scanner on this Mac’s loopback interface. When the printer and scanner are discoverable during setup, the installer links them into one **Printers & Scanners** entry for that connection.
@@ -119,6 +119,17 @@ The five-ink mode definitions follow the [MG6100 mode table in Canon’s Linux d
 The package uses the [original MG6150 artwork](assets/canon-mg6150.png) for the macOS printer icon and the AirScan scanner thumbnail. The build creates the required `.icns` sizes and scanner PNG from the same artwork.
 
 On an Apple Silicon Mac running macOS 26.7.3, a Canon PIXMA MG6150 completed a one-page print job and produced a valid PNG through Apple’s Image Capture framework over Wi-Fi. The installed queue reports the multifunction capability with the matching AirScan UUID and exposes all six ink levels through CUPS. Hardware verification on an Intel Mac or macOS 15 is pending. USB printing and scanning target the MG6100 series hardware ID `04a9:174a`. Printing uses the macOS CUPS filter interface. Compatibility with macOS 28 is unverified. [Apple’s Rosetta timeline](https://support.apple.com/en-us/102527)
+
+### Publish a release
+
+Set `version` in [build-driver](build-driver) to the four-part installer version and commit the change. Push a new tag with the same version prefixed by `v`. For example, if the current commit builds version `5.3.5.29`, use the following commands.
+
+```sh
+git tag v5.3.5.29
+git push origin v5.3.5.29
+```
+
+GitHub Actions checks that every installer component matches the tag. Once both builds pass, it publishes the two installers, their matching `-Source.tar.gz` archives and a combined `SHA256SUMS.txt`. Branch pushes, pull requests and manual runs only build and verify the artifacts.
 
 ## Architecture
 

@@ -17,7 +17,7 @@ MG6100, MG6110, MG6120, PIXUS MG6130, MG6140, MG6150, MG6170, MG6180.
 ## Installation
 
 1. Allumez l’imprimante. Connectez-la au même réseau que le Mac ou utilisez un câble USB permettant le transfert de données.
-2. Ouvrez le paquet correspondant à votre Mac et autorisez l’installation dans macOS. Choisissez `Canon-PIXMA-MG6100-Series-OSS-arm64.pkg` pour un Mac avec puce Apple ou `Canon-PIXMA-MG6100-Series-OSS-x86_64.pkg` pour un Mac Intel.
+2. Téléchargez le paquet depuis [GitHub Releases](https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/releases/latest), ouvrez-le et autorisez l’installation dans macOS. Choisissez `Canon-PIXMA-MG6100-Series-OSS-arm64.pkg` pour un Mac avec puce Apple ou `Canon-PIXMA-MG6100-Series-OSS-x86_64.pkg` pour un Mac Intel.
 3. Utilisez la boîte de dialogue d’impression de macOS ou [ouvrez Transfert d’images](docs/image-capture.fr.md).
 
 Les deux versions nécessitent macOS 15 Sequoia ou une version ultérieure. Le service de numérisation démarre à l’installation, puis à chaque démarrage du Mac. Si macOS affiche un réglage d’activité en arrière-plan pour le pilote, laissez-le activé pour pouvoir numériser. Le service rend le scanner accessible sur l’interface de bouclage de ce Mac. Si le programme d’installation détecte l’imprimante et le scanner, il les regroupe sous une même entrée dans **Imprimantes et scanners** pour la connexion utilisée.
@@ -119,6 +119,17 @@ Les modes à cinq encres suivent la [table des modes de la MG6100 dans le pilote
 Le paquet utilise [l’illustration originale de la MG6150](assets/canon-mg6150.png) pour l’icône d’imprimante de macOS et la vignette du scanner AirScan. La compilation génère les tailles requises pour le fichier `.icns` et le fichier PNG du scanner à partir de la même illustration.
 
 Sur un Mac avec puce Apple sous macOS 26.7.3, une Canon PIXMA MG6150 connectée en Wi-Fi a imprimé une page et produit un fichier PNG valide avec le framework Image Capture d’Apple. La file d’attente installée signale que l’appareil est multifonction, indique l’UUID AirScan correspondant et fournit les six niveaux d’encre par l’intermédiaire de CUPS. Les essais sur un Mac Intel ou sous macOS 15 restent à effectuer. L’impression et la numérisation en USB ciblent l’identifiant matériel `04a9:174a` de la série MG6100. L’impression utilise l’interface des filtres CUPS de macOS. La compatibilité avec macOS 28 reste à vérifier. [Calendrier de prise en charge de Rosetta par Apple](https://support.apple.com/fr-fr/102527)
+
+### Publier une version
+
+Dans [build-driver](build-driver), donnez à `version` le numéro de version en quatre parties du programme d’installation et enregistrez la modification dans un commit. Envoyez sur GitHub un nouveau tag formé du préfixe `v` et de ce numéro. Par exemple, si le commit actuel produit la version `5.3.5.29`, utilisez les commandes suivantes.
+
+```sh
+git tag v5.3.5.29
+git push origin v5.3.5.29
+```
+
+GitHub Actions vérifie que la version de chaque composant correspond au tag. Une fois les deux compilations et leurs contrôles terminés avec succès, le workflow publie les deux paquets, leurs archives sources `-Source.tar.gz` et un fichier `SHA256SUMS.txt` commun. Les envois sur une branche, les pull requests et les exécutions manuelles produisent et vérifient les artefacts sans publier de version.
 
 ## Architecture
 

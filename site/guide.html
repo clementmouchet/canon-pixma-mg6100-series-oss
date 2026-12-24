@@ -45,14 +45,18 @@
         <section id="download">
           <h2>${download_heading}</h2>
           <p>${check_chip_html}</p>
-          <ol>
-            <li>${open_build_html}</li>
-            <li>${artifacts_html} <a href="${github_docs}actions/how-tos/manage-workflow-runs/download-workflow-artifacts">${artifacts_link}</a></li>
-            <li>${unzip_html}</li>
-          </ol>
-          <p><a class="button primary" href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/actions/workflows/build-driver.yml">${view_builds}</a></p>
+          <p>${release_files_html}</p>
+          <p><a class="button primary" href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/releases/latest">${view_release}</a></p>
+          <details>
+            <summary>${build_fallback}</summary>
+            <ol>
+              <li>${open_build_html} <a href="https://github.com/clementmouchet/canon-pixma-mg6100-series-oss/actions/workflows/build-driver.yml">${view_builds}</a></li>
+              <li>${artifacts_html} <a href="${github_docs}actions/how-tos/manage-workflow-runs/download-workflow-artifacts">${artifacts_link}</a></li>
+            </ol>
+          </details>
           <p>${checksum_html}</p>
-          <pre><code>shasum -a 256 -c SHA256SUMS.txt</code></pre>
+          <pre><code>shasum -a 256 --ignore-missing -c SHA256SUMS.txt</code></pre>
+          <p>${before_open}</p>
         </section>
 
         <section id="remove-legacy-drivers">
